@@ -310,7 +310,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 <div id="make" class="hud modal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="mkT">
     <button class="btn x" data-close aria-label="Close">✕</button>
-    <h2 id="mkT">Make your own ocean</h2>
+    <h2 id="mkT">Make Your Own Ocean</h2>
     <p class="lede">Your Liked Songs, charted the same way as Sinatra’s Ocean. It takes about a minute.</p>
     <ol class="steps">
       <li><span>Open <a href="https://exportify.net" target="_blank" rel="noopener">exportify.net</a> and sign in with Spotify.</span></li>
@@ -366,7 +366,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
     <p class="lede">Oceans other listeners chose to show. Open one to explore it.</p>
     <div class="grid" id="grid"></div>
     <div class="err" id="gaErr" role="alert" hidden></div>
-    <div class="cta"><button class="btn" id="gaMore" hidden>Show more</button><button class="btn primary" id="gaMake">Make your own</button></div>
+    <div class="cta"><button class="btn" id="gaMore" hidden>Show more</button><button class="btn primary" id="gaMake">Make Your Own</button></div>
   </div>
 </div>
 <div id="search" class="hud" hidden>
@@ -1283,7 +1283,7 @@ async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } cons
   item('Your Oceans', mine.length?String(mine.length):'', openMine);
   item('Gallery', '', openGallery);
   m.appendChild(document.createElement('hr'));
-  item('Make your own', '', openMake);
+  item('Make Your Own', '', openMake);
   m.hidden=false; $('otitle')&&$('otitle').setAttribute('aria-expanded','true'); setTimeout(()=>m.querySelector('button').focus(),20); }
 function closeMenu(){ $('omenu').hidden=true; $('otitle')&&$('otitle').setAttribute('aria-expanded','false'); }
 addEventListener('click',e=>{ if(!$('omenu').hidden && !e.target.closest('#omenu') && !e.target.closest('#otitle')) closeMenu(); });

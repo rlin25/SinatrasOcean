@@ -10,7 +10,7 @@ The home page is Sinatra's own ocean, with his 250 playlists and their koans. An
 
 1. Open [exportify.net](https://exportify.net) and sign in with Spotify.
 2. Find **Liked Songs** (the first row) and press **Export**. It downloads one CSV file.
-3. On the site, choose **Make your own** from the menu under the title and drop that file in.
+3. On the site, choose **Make Your Own** from the menu under the title and drop that file in.
 
 Your ocean is built in your browser in a few seconds and saved there. Nothing is uploaded until you choose **Share**.
 
