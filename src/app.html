@@ -331,7 +331,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 <div id="mine" class="hud modal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="miT">
     <button class="btn x" data-close aria-label="Close">✕</button>
-    <h2 id="miT">Your oceans</h2>
+    <h2 id="miT">Your Oceans</h2>
     <p class="lede">Oceans saved in this browser.</p>
     <div class="mlist" id="mlist"></div>
     <div class="cta"><button class="btn primary" id="miMake">Make a new ocean</button></div>
@@ -1280,7 +1280,7 @@ function fullSiteNote(box,what){ if(ARC.onFullSite&&!ARC.API){ box.replaceChildr
 async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } const m=$('omenu'); m.replaceChildren(); const mine=await ARC.store.list();
   const item=(label,em,fn)=>{ const b=document.createElement('button'); b.setAttribute('role','menuitem'); b.append(el('span',null,label)); if(em) b.append(el('em',null,em)); b.onclick=()=>{ closeMenu(); fn(); }; m.appendChild(b); return b; };
   item('Sinatra’s Ocean', IS_HOME?'here':'', ()=>{ if(!IS_HOME) go(''); });
-  item('Your oceans', mine.length?String(mine.length):'', openMine);
+  item('Your Oceans', mine.length?String(mine.length):'', openMine);
   item('Gallery', '', openGallery);
   m.appendChild(document.createElement('hr'));
   item('Make your own', '', openMake);
