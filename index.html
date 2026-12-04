@@ -198,7 +198,7 @@ let D = window.OCEAN_DATA;
 if(!D){ try{ D = await (await fetch('ocean.json')).json(); }catch(e){ document.getElementById('loading').textContent='Could not load the ocean data.'; return; } }
 const S = D.songs, N = S.id.length, P = D.pockets, SEAS = D.seas, PL = D.playlists;
 const $ = id => document.getElementById(id);
-let reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; try{ const m=localStorage.getItem('ocean-motion'); if(m) reduce = m==='off'; }catch(e){}
+let reduce = false; try{ const m=localStorage.getItem('ocean-motion'); if(m) reduce = m==='off'; }catch(e){}
 
 /* ---------- derived ---------- */
 const sOf = i => P[S.pk[i]].s;
