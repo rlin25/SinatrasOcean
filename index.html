@@ -19,10 +19,12 @@
   --warm:#ffc46b; --mid:#9fe6c8; --cool:#5ec8ff; --sea-label:#e9f6ff; --accent:#7fd8ff;
   color-scheme:dark;
 }
-html,body{height:100%}
+html,body{height:100%;overflow:hidden}
+html{overscroll-behavior:none}
 body{background:var(--abyss);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-#scene{position:fixed;inset:0;touch-action:none}
+#scene{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#scene canvas{display:block;width:100%!important;height:100%!important}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:auto;cursor:pointer;color:var(--sea-label);
   text-shadow:0 0 8px rgba(1,8,16,.95),0 0 2px rgba(1,8,16,.95),0 1px 3px rgba(1,8,16,.9);user-select:none;-webkit-user-select:none;will-change:transform,opacity;transition:opacity .3s}
@@ -485,8 +487,16 @@ const fog = new THREE.FogExp2(0x061a2b, 0.0003); scene.fog = fog;
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
 controls.maxDistance = 12000; controls.minDistance = 30; controls.zoomSpeed = 0.9; controls.rotateSpeed = 0.55;
-function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+/* size the view to the space it actually has (not the window's outer width, which can include a scrollbar),
+   and follow every change: window resizes, side panels opening, zoom, moving between screens */
+let VW_=1, VH_=1; const VW=()=>VW_, VH=()=>VH_;
+function resize(){ const r=host.getBoundingClientRect(); const w=Math.max(1,Math.round(r.width||document.documentElement.clientWidth)), h=Math.max(1,Math.round(r.height||document.documentElement.clientHeight));
+  const pr=Math.min(devicePixelRatio||1,2); if(renderer.getPixelRatio()!==pr){ renderer.setPixelRatio(pr); try{ uniforms.uPix.value=pr; }catch(e){} }
+  if(w===VW_&&h===VH_&&renderer.domElement.width===Math.round(w*pr)) return; VW_=w; VH_=h;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); try{ RES.set(w,h); }catch(e){} }
+addEventListener('resize', resize); if(window.visualViewport) visualViewport.addEventListener('resize', resize);
+try{ new ResizeObserver(resize).observe(host); }catch(e){}
+resize();
 
 const cCool=new THREE.Color('#5ec8ff'), cMid=new THREE.Color('#9fe6c8'), cWarm=new THREE.Color('#ffc46b');
 const CHART=['#8f9bff','#ff8fb3','#6fd6ff','#e8cf8a','#f2a97f','#f5a3cf','#c79bff','#f0d35f','#ff8a80','#ffab6e','#7fe0b0','#a9d8ff','#5fe3c8'];
@@ -584,7 +594,7 @@ const htex=hazeTex();
 const hazes = SEAS.map(s=>{ const m=new THREE.SpriteMaterial({map:htex,color:new THREE.Color(s.tint),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5,fog:false});
   const sp=new THREE.Sprite(m); sp.position.set(s.x,-120,s.z); sp.scale.setScalar(s.r*2.2); scene.add(sp); return sp; });
 /* ---------- ribbons: lines drawn as screen-facing strips a few pixels wide (plain GL lines are stuck at 1px) ---------- */
-const RES=new THREE.Vector2(innerWidth,innerHeight); addEventListener('resize',()=>RES.set(innerWidth,innerHeight));
+const RES=new THREE.Vector2(VW(),VH());
 function ribbonMat({width=1.7,flow=0,dash=0,fog=false}={}){ return new THREE.ShaderMaterial({ transparent:true, depthWrite:false,
   uniforms:{uRes:{value:RES}, uW:{value:width}, uTime:uniforms.uTime, uMotion:uniforms.uMotion, uFlow:{value:flow}, uDash:{value:dash}},
   vertexShader:`attribute vec3 other; attribute float side; attribute float u; attribute vec4 col; attribute float endB; uniform vec2 uRes; uniform float uW; varying float vU, vS; varying vec4 vC; varying float vD;
@@ -1064,7 +1074,7 @@ function refresh(){
   const vis=new Set();
   if(st.level==='ocean') seaL.forEach(L=>vis.add(L));
   else {
-    if(st.level==='sea' && innerWidth>600) seaL.forEach((L,i)=>{ if(i!==st.sea) vis.add(L); });
+    if(st.level==='sea' && VW()>600) seaL.forEach((L,i)=>{ if(i!==st.sea) vis.add(L); });
     const cur=st.pocket; P.forEach((p,i)=>{ if(p.s!==st.sea) return;
       if(p.c<8) return; if(cur<0 ? p.d===0 : (p.p===cur || (p.p===P[cur].p && i!==cur) )) vis.add(pkL[i]); });
     /* subgenres of what you're in vs. other genres alongside it */
@@ -1115,7 +1125,7 @@ function crumbMenu(btn,level){ if(cmenuFor===btn){ closeCrumbMenu(); return; } c
   else { const pi=level.pi, p=P[pi]; item('Go to '+pname(pi),pc(pi),()=>goPocket(pi),{go:true});
     const kids=kidsOf[pi]; if(kids.length){ m.appendChild(document.createElement('hr')); head('Subgenres'); pocketList(kids); }
     const sib=(p.p>=0?kidsOf[p.p]:roots(p.s)).filter(i=>i!==pi); if(sib.length){ m.appendChild(document.createElement('hr')); head(p.p>=0?'Alongside it in '+pname(p.p):'Alongside it in '+SEAS[p.s].n); pocketList(sib); } }
-  const r=btn.getBoundingClientRect(); m.hidden=false; const w=m.offsetWidth; m.style.left=Math.max(16,Math.min(innerWidth-w-16,r.left-6))+'px';
+  const r=btn.getBoundingClientRect(); m.hidden=false; const w=m.offsetWidth; m.style.left=Math.max(16,Math.min(VW()-w-16,r.left-6))+'px';
   btn.setAttribute('aria-expanded','true'); cmenuFor=btn; syncBack(); if(narrow()) m.scrollTop=0; setTimeout(()=>{ const f=m.querySelector('button'); f&&f.focus(); },20); }
 addEventListener('click',e=>{ if(!$('cmenu').hidden && !e.target.closest('#cmenu') && e.target!==cmenuFor) closeCrumbMenu(); });
 $('cmenu').addEventListener('keydown',e=>{ const bs=[...$('cmenu').querySelectorAll('button')]; const i=bs.indexOf(document.activeElement);
@@ -1123,7 +1133,7 @@ $('cmenu').addEventListener('keydown',e=>{ const bs=[...$('cmenu').querySelector
   else if(e.key==='Home'){ e.preventDefault(); bs[0].focus(); } else if(e.key==='End'){ e.preventDefault(); bs[bs.length-1].focus(); } });
 const v3=new THREE.Vector3();
 const boxes=[];
-function placeLabels(){ const w=innerWidth,h=innerHeight; boxes.length=0;
+function placeLabels(){ const w=VW(),h=VH(); boxes.length=0;
   const order=labels.filter(L=>L.on).sort((a,b)=>(b.pri||0)-(a.pri||0));
   for(const L of labels) if(!L.on && !L.el.classList.contains('hide')){ L.el.classList.add('hide'); L.el.tabIndex=-1; }
   for(const L of order){
@@ -1224,7 +1234,7 @@ function songCard(i,fromPl){ uniforms.uSel.value=i;
 }
 function focusSong(i,fromPl){ const pk=S.pk[i]; if(st.pocket!==pk) goPocket(pk);
   setTimeout(()=>{ const p=new THREE.Vector3(...S.p[i]); const dir=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();
-    const lift=innerHeight>600?16:14; const tg=p.clone().add(new THREE.Vector3(0,-lift,0)); fly(tg.clone().add(dir.multiplyScalar(110)), tg, 1.0); }, st.pocket===pk?0:1400);
+    const lift=VH()>600?16:14; const tg=p.clone().add(new THREE.Vector3(0,-lift,0)); fly(tg.clone().add(dir.multiplyScalar(110)), tg, 1.0); }, st.pocket===pk?0:1400);
   songCard(i,fromPl); }
 
 /* ---------- picking ---------- */
@@ -1233,12 +1243,12 @@ const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2(); let down=null;
    follows the size of the gesture, glides to a stop, and zooms toward the point under the pointer */
 let zoomV=0, zoomPt=null; const _zp=new THREE.Vector3(), _zd=new THREE.Vector3();
 host.addEventListener('wheel',e=>{ e.preventDefault(); e.stopPropagation();
-  let dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+  let dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?VH():1);
   if(e.ctrlKey) dy*=3.5;                                   /* trackpad pinch arrives as ctrl+wheel with small deltas */
   dy=Math.max(-240,Math.min(240,dy));
   if(flight){ flight=null; controls.enabled=true; } if(tipSong>=0) hideTip();
   zoomV+=dy*.0021;
-  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
+  ndc.set(e.clientX/VW()*2-1,-(e.clientY/VH())*2+1); ray.setFromCamera(ndc,camera);
   const dist=camera.position.distanceTo(controls.target); zoomPt=ray.ray.at(dist,_zp.clone()); }, {passive:false, capture:true});
 function stepZoom(dt){ if(Math.abs(zoomV)<1e-4){ zoomV=0; return; }
   const k=Math.min(1,dt*9); const step=zoomV*k; zoomV-=step;          /* ease the pending zoom out over a few frames */
@@ -1247,13 +1257,13 @@ function stepZoom(dt){ if(Math.abs(zoomV)<1e-4){ zoomV=0; return; }
   const P=zoomPt||controls.target;
   camera.position.sub(P).multiplyScalar(f).add(P); controls.target.sub(P).multiplyScalar(f).add(P);
   if(nd===controls.maxDistance||nd===controls.minDistance) zoomV=0; }
-function hitAt(x,y){ ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
+function hitAt(x,y){ ndc.set(x/VW()*2-1,-(y/VH())*2+1); ray.setFromCamera(ndc,camera);
   const dist=camera.position.distanceTo(controls.target); ray.params.Points.threshold=Math.max(3,dist*0.016);
   const hits=[]; for(const pts of [songPts,ghostPts]){ if(!pts) continue; for(const h of ray.intersectObject(pts)){ const i=pts.userData.idx[h.index];
       if(uniforms.uFilter.value>.5 && !pts.geometry.attributes.hl.array[h.index]) continue; if(h.distance>uniforms.uFar.value*.8) continue;
       hits.push({i,d:h.distanceToRay,z:h.distance,p:h.point.clone()}); } }
   if(!hits.length) return null; hits.sort((a,b)=>a.d-b.d||a.z-b.z); return hits[0]; }
-function seaAt(x,y){ ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
+function seaAt(x,y){ ndc.set(x/VW()*2-1,-(y/VH())*2+1); ray.setFromCamera(ndc,camera);
   let best=-1,bd=1e9; SEAS.forEach((s,i)=>{ const c=new THREE.Vector3(s.x,-140,s.z); const d=ray.ray.distanceToPoint(c); if(d<s.r*1.1&&d<bd){bd=d;best=i;} }); return best; }
 
 /* hover callout */
@@ -1266,10 +1276,10 @@ function showTip(i,world){ tipSong=i; tipWorld=world; uniforms.uHov.value=i; uni
   tip.querySelector('.t3').textContent=P[S.pk[i]].n.split(' / ')[0]+(S.pl[i].length?' · '+PL[S.pl[i][0]]:''); tip.hidden=false; placeTip(); }
 function hideTip(){ tipSong=-1; tipWorld=null; uniforms.uHov.value=-1; uniforms.uHovArt.value=-1; tip.hidden=true; }
 function placeTip(){ if(tipSong<0) return; v3.set(...S.p[tipSong]).project(camera); if(v3.z>1){ tip.hidden=true; return; }
-  const x=(v3.x*.5+.5)*innerWidth, y=(-v3.y*.5+.5)*innerHeight; const box=tip.querySelector('.box');
-  const bw=box.offsetWidth||200, bh=box.offsetHeight||60; const right = x+40+bw < innerWidth-90; const up = y-36-bh > 60;
+  const x=(v3.x*.5+.5)*VW(), y=(-v3.y*.5+.5)*VH(); const box=tip.querySelector('.box');
+  const bw=box.offsetWidth||200, bh=box.offsetHeight||60; const right = x+40+bw < VW()-90; const up = y-36-bh > 60;
   let bx = right ? x+34 : x-34-bw, by = up ? y-30-bh : y+30;
-  bx=Math.max(12,Math.min(innerWidth-bw-12,bx)); by=Math.max(64,Math.min(innerHeight-bh-12,by));   /* narrow screens: keep the card on screen */
+  bx=Math.max(12,Math.min(VW()-bw-12,bx)); by=Math.max(64,Math.min(VH()-bh-12,by));   /* narrow screens: keep the card on screen */
   box.style.transform=`translate(${bx}px,${by}px)`;
   const dpx=camera.position.distanceTo(new THREE.Vector3(...S.p[tipSong])); const spx=Math.min(50,6.5*1.45*(uniforms.uMotion.value>.5?1:1.4)*640/Math.max(1,dpx));
   const gy = up ? y-spx*.42 : y+spx*.42;
@@ -1580,7 +1590,7 @@ addEventListener('hashchange',()=>{ const r=ARC.route();
 if(ROUTE.panel==='make') setTimeout(openMake,300); else if(ROUTE.panel==='gallery') setTimeout(openGallery,300); else if(ROUTE.panel==='mine') setTimeout(openMine,300);
 oceanView(); requestAnimationFrame(frame);
 const ld=$('loading'); ld.style.opacity=0; setTimeout(()=>ld.remove(),700);
-window.__ocean={controls,hitAt,setTod:h=>{todPreset=h;},setWx:i=>{wxPreset=i; if(i>=0) WX=WX_PRESETS[i][0];},scene,floorAt,BND,camera,SEAS,st,goSea,goPocket,focusSong,showPlaylist,oceanView,screenOf:i=>{ const v=new THREE.Vector3(...S.p[i]).project(camera); return [(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight]; }, songsIn:pk=>songsInPocket[pk]};
+window.__ocean={controls,hitAt,setTod:h=>{todPreset=h;},setWx:i=>{wxPreset=i; if(i>=0) WX=WX_PRESETS[i][0];},scene,floorAt,BND,camera,SEAS,st,goSea,goPocket,focusSong,showPlaylist,oceanView,screenOf:i=>{ const v=new THREE.Vector3(...S.p[i]).project(camera); return [(v.x*.5+.5)*VW(),(-v.y*.5+.5)*VH()]; }, songsIn:pk=>songsInPocket[pk]};
 })();
 </script>
 
