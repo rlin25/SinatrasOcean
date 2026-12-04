@@ -12,7 +12,7 @@ A navigable 3D map of 7,124 liked songs on Spotify, drawn as an ocean.
 - **Each waveform is a song.** Its shape is generated from the song's energy, tempo, danceability, acousticness, speechiness and loudness. It is a fingerprint of those measurements, not the literal audio waveform.
 - **Hollow bars** mean Spotify listed no genre, so the genre was inferred from the same artist's other songs, the artist's usual genre, or the song's sound.
 
-Below the songs lies a seabed shaped by the data: each sea sits in a trench as deep as its genres nest, and beyond the seas the floor falls away into an abyssal plain. Above, the water runs out to an open horizon under a dusk sky.
+Below the songs lies a seabed shaped by the data: each sea sits in a trench as deep as its genres nest, and beyond the seas the floor falls away into an abyssal plain. Above, waves roll out to an open horizon under a sky that follows your local time: sunrise, a soft hazy day, dusk, and night with stars and the moon in its real phase. Light shafts fade at night and the songs glow a little brighter in the dark.
 
 Seas are laid out by how much they share, so switching between distant genres is a longer voyage, passing through the crossover songs that bridge them.
 
@@ -31,7 +31,9 @@ Click a sea to dive in · hover a song for details · double-click to travel to 
 | `P` | Browse playlists |
 | `Enter` | Open the hovered song |
 | `Space` | Expand / minimize the card |
-| `M` | Motion on / off |
+| `,` / `.` | Scrub the sky back / forward an hour |
+| `0` | Sky back to the current time |
+| `M` | Motion on / off (also stills the waves) |
 | `?` | Shortcut list |
 
 Song and playlist cards include Spotify's embedded player (full tracks when logged into Spotify in the browser, 30-second previews otherwise).
