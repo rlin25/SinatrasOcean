@@ -16,6 +16,8 @@ Below the songs lies a seabed shaped by the data: sand on the flats, dark rock o
 
 Above, the sky follows your local time: sunrise, day, dusk and night, with stars and the moon in its real phase. The sun keeps real hours but crosses the part of the sky the home view faces, so you can see it, with a glittering path of light on the water. Weather drifts on its own between clear, fair, cloudy and overcast; the clouds and the waves change together, from glassy swell to rough water with whitecaps. Light shafts fade at night and under heavy cloud.
 
+Inside a sea or genre, its own subgenres are drawn in gold with dashed rings while neighbouring genres turn grey; songs outside the selection dim.
+
 Seas are laid out by how much they share, so switching between distant genres is a longer voyage, passing through the crossover songs that bridge them.
 
 ## Controls
@@ -24,6 +26,8 @@ Click a sea to dive in · hover a song for details · double-click to travel to 
 
 | Keys | Action |
 |---|---|
+| Scroll or pinch | Zoom toward the pointer; keeps compounding the longer you scroll |
+| `Tab`, then `Enter` | Move between seas and genres and open one |
 | `W` `A` `S` `D` / arrow keys | Swim (hold `Shift` for faster) |
 | `Q` / `E` | Sink / rise |
 | `R` or `Backspace` | Rise one level |
