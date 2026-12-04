@@ -1,22 +1,30 @@
 """Merge songs that are the same recording (same ISRC, or same title and first artist) in ocean.json.
-Each recording keeps one point; its playlists are combined, so every playlist lists each song once.
+Each recording keeps one point, the copy Spotify rates most popular; its playlists are combined, so every playlist lists each song once.
 Usage: python3 pipeline/dedupe.py ocean.json path/to/exportify_csv_folder"""
 import json, csv, glob, os, sys, collections
 src, csv_dir = sys.argv[1], sys.argv[2]
 o = json.load(open(src, encoding='utf-8')); S = o['songs']; N = len(S['id'])
-isrc = {}
+isrc = {}; pop = {}
 for f in glob.glob(os.path.join(csv_dir, '*.csv')):
     if os.path.basename(f).startswith('_'): continue
-    for r in csv.DictReader(open(f, encoding='utf-8')): isrc[(r['Track URI'] or '').split(':')[-1]] = (r['ISRC'] or '').strip()
+    for r in csv.DictReader(open(f, encoding='utf-8')): 
+        tid = (r['Track URI'] or '').split(':')[-1]; isrc[tid] = (r['ISRC'] or '').strip()
+        try: pop[tid] = max(pop.get(tid, -1), int(r.get('Popularity') or -1))
+        except ValueError: pass
 def key(i):
     k = isrc.get(S['id'][i])
     return ('isrc', k) if k else ('name', S['t'][i].strip().lower(), S['a'][i].split(',')[0].strip().lower())
-first = {}; keep = []; pls = collections.defaultdict(list)
-for i in range(N):
-    k = key(i); p = S['pl'][i]; plist = p if isinstance(p, list) else ([p] if p is not None and p >= 0 else [])
-    if k not in first: first[k] = i; keep.append(i)
-    for q in plist:
-        if q not in pls[first[k]]: pls[first[k]].append(q)
+# the copy Spotify rates most popular stands for the recording (first one on a tie)
+groups = collections.OrderedDict()
+for i in range(N): groups.setdefault(key(i), []).append(i)
+keep = []; pls = collections.defaultdict(list)
+for k, idx in groups.items():
+    best = max(idx, key=lambda i: (pop.get(S['id'][i], -1), -i)); keep.append(best)
+    for i in idx:
+        p = S['pl'][i]; plist = p if isinstance(p, list) else ([p] if p is not None and p >= 0 else [])
+        for q in plist:
+            if q not in pls[best]: pls[best].append(q)
+keep.sort()
 for name, arr in list(S.items()):
     if name == 'pl': S['pl'] = [sorted(pls[i]) for i in keep]
     elif isinstance(arr, list) and len(arr) == N: S[name] = [arr[i] for i in keep]
