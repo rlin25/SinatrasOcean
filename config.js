@@ -1,2 +1,2 @@
-/* Set to your Cloudflare Worker's address after deploying the gallery (see DEPLOY.md), e.g. 'https://sinatras-ocean.yourname.workers.dev' */
-window.OCEAN_API = '';
+/* The gallery server (a Cloudflare Worker, see DEPLOY.md). Leave empty to turn sharing and the gallery off. */
+window.OCEAN_API = 'https://sinatras-ocean.richard-lin2025.workers.dev';

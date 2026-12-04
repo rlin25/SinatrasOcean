@@ -14,4 +14,4 @@ bucket_name = "sinatras-ocean"
 [[d1_databases]]
 binding = "DB"
 database_name = "sinatras-ocean"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "b06871f8-5fc4-4c2b-96db-c4b21131136b"
