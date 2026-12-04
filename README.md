@@ -1,6 +1,6 @@
 # Sinatra's Ocean
 
-A navigable 3D ocean of 7,124 liked songs, organized by genre, mood and energy. Make one from your own Spotify Liked Songs, share it, and explore other listeners' oceans.
+A navigable 3D ocean of 6,560 liked songs, organized by genre, mood and energy. Make one from your own Spotify Liked Songs, share it, and explore other listeners' oceans.
 
 **Live:** https://rlin25.github.io/SinatrasOcean/
 
