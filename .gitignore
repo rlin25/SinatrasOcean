@@ -1,0 +1,4 @@
+test_gen.json
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

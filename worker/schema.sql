@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS oceans (
+  id TEXT PRIMARY KEY,
+  key_hash TEXT NOT NULL,
+  title TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  listed INTEGER NOT NULL DEFAULT 0,
+  songs INTEGER NOT NULL DEFAULT 0,
+  seas INTEGER NOT NULL DEFAULT 0,
+  top TEXT NOT NULL DEFAULT '[]',
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  reports INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS oceans_gallery ON oceans (listed, hidden, updated);
+CREATE TABLE IF NOT EXISTS uploads (ip_hash TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS uploads_ip ON uploads (ip_hash, ts);

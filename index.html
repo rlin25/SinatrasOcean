@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A navigable 3D ocean of 7,124 liked songs, organized by genre, mood and energy.">
+<meta name="description" content="A navigable 3D ocean of liked songs by genre, mood and energy. Make one from your own Spotify library and explore other listeners' oceans.">
 <style>body{margin:0}[hidden]{display:none!important}</style>
+<script>window.OCEAN_EMBED=true;</script>
 </head>
 <body>
 <title>Sinatra's Ocean</title>
@@ -165,6 +166,63 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 #legend .wave.hollow i{background:transparent;box-shadow:inset 0 0 0 .5px currentColor;width:3px}
 #loading{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:24px;z-index:20;background:var(--abyss);transition:opacity .8s}
 #loading small{font:400 10px "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.18em;color:var(--ink-3);text-transform:uppercase}
+
+/* ---------- menu, import, your oceans, share, gallery ---------- */
+#crumbs .t{all:unset;cursor:pointer;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:18px;margin-right:10px;white-space:nowrap;letter-spacing:.02em;display:inline-flex;align-items:center;gap:7px;border-radius:6px;max-width:46vw;min-width:0;padding:2px 2px}
+#crumbs .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#crumbs .t::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-4px 2px 0 0;opacity:.75;flex:none}
+#omenu{top:calc(env(safe-area-inset-top,0px) + 58px);left:max(16px,env(safe-area-inset-left,0px));z-index:18;border-radius:12px;padding:6px;min-width:240px;background:rgba(5,16,27,.96);display:flex;flex-direction:column}
+#omenu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+#omenu button:hover,#omenu button:focus-visible{background:rgba(127,216,255,.1)}
+#omenu button em{font:400 11px "IBM Plex Mono",monospace;font-style:normal;color:var(--ink-3)}
+#omenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.modal{inset:0;z-index:17;background:rgba(1,8,16,.62);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.mbox{width:100%;max-width:520px;border-radius:16px;padding:22px 22px 20px;background:rgba(5,16,27,.95);max-height:calc(100vh - 32px);overflow-y:auto;position:relative}
+.mbox.wide{max-width:1000px}
+.mbox h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:28px;margin:0 0 6px;line-height:1.1}
+.mbox .lede{font-size:14px;line-height:1.6;color:var(--ink-2);margin:0 0 16px}
+.mbox .x{position:absolute;top:14px;right:14px}
+.steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;font-size:14px;line-height:1.55;color:var(--ink-2)}
+.steps li::before{counter-increment:s;content:counter(s);width:26px;height:26px;border-radius:50%;border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font:500 12px "IBM Plex Mono",monospace;color:var(--ink)}
+.steps b{color:var(--ink);font-weight:600}
+.steps a{color:var(--accent)}
+.drop{border:1.5px dashed var(--line-strong);border-radius:14px;padding:22px 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;transition:background .2s,border-color .2s}
+.drop.over{background:rgba(127,216,255,.08);border-color:var(--accent)}
+.drop p{margin:0;font-size:14px;color:var(--ink)}
+.drop .btn.primary{background:var(--accent);color:#02121e;border-color:var(--accent);font-weight:600;padding:0 18px}
+.fine{font-size:12px;color:var(--ink-2);line-height:1.55;margin:12px 0 0}
+.err{color:#ffb4a8;font-size:13px;line-height:1.5;margin-top:10px}
+.bar{height:6px;border-radius:3px;background:rgba(150,205,235,.14);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:13px;color:var(--ink-2)}
+.field input[type=text]{height:42px;border-radius:10px;border:1px solid var(--line-strong);background:rgba(150,205,235,.05);color:var(--ink);font:15px "IBM Plex Sans",sans-serif;padding:0 12px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;line-height:1.45;cursor:pointer}
+.check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.check small{display:block;color:var(--ink-2);font-size:12px}
+.notice{margin-top:16px;padding:12px 14px;border-radius:10px;background:rgba(255,196,107,.08);border:1px solid rgba(255,196,107,.3);font-size:13px;line-height:1.5;color:var(--ink)}
+.copyrow{display:flex;gap:8px;margin-top:8px}
+.copyrow input{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line-strong);background:rgba(150,205,235,.05);color:var(--ink);font:12px "IBM Plex Mono",monospace;padding:0 10px}
+.mlist{display:flex;flex-direction:column;margin-top:8px}
+.mitem{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.mitem .nm{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:19px}
+.mitem .mt{font:400 12px "IBM Plex Mono",monospace;color:var(--ink-2)}
+.mitem .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.mitem .acts .btn{height:34px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
+.card{all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(150,205,235,.04);transition:border-color .2s,transform .2s}
+.card:hover,.card:focus-visible{border-color:var(--accent);transform:translateY(-2px)}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#06182a}
+.card .cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
+.card .ct{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:19px;line-height:1.15}
+.card .cm{font:400 11px "IBM Plex Mono",monospace;color:var(--ink-2)}
+.card .cs{font-size:12px;color:var(--ink-2)}
+.rep{all:unset;cursor:pointer;font-size:12px;color:var(--ink-3);align-self:flex-end;margin:6px 4px 0 0;padding:4px 6px;border-radius:4px}
+.rep:hover,.rep:focus-visible{color:var(--ink)}
+#sbody .koan.reading{font:400 13px "IBM Plex Mono",monospace;font-style:normal;color:var(--ink-2);line-height:1.5}
+#intro{left:50%;top:22%;transform:translateX(-50%);text-align:center;pointer-events:none;transition:opacity .6s;z-index:7}
+#intro .it{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(30px,6vw,54px);text-shadow:0 0 18px rgba(1,8,16,.9)}
+#intro .ic{font:400 13px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--ink);margin-top:8px;text-shadow:0 0 8px #010810}
 /* keyboard focus is always visible */
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
@@ -175,7 +233,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 @media (pointer:coarse){.btn{height:44px;min-width:44px}#crumbs{height:44px}#clock,#wx{padding:11px 13px}.tag{padding:8px 13px}#chip button{width:36px;height:36px}.list button{padding:13px 4px}}
 /* more contrast when the system asks for it */
 @media (prefers-contrast:more){:root{--panel:rgba(3,10,18,.95);--line:rgba(170,215,240,.4);--line-strong:rgba(190,225,245,.65);--ink-2:#cfe1ee;--ink-3:#a9c2d3}.lbl.other{opacity:1}}
-@media (max-width:520px){.lbl.sea{font-size:17px}.lbl.sea small{display:none}.lbl.pk{font-size:15px}#legend{display:none}#ruler{width:70px;height:44vh}#ruler .zone{display:none}.btn .lt{display:none}#crumbs .t{display:none}}
+@media (max-width:520px){.lbl.sea{font-size:17px}.lbl.sea small{display:none}.lbl.pk{font-size:15px}#legend{display:none}#ruler{width:70px;height:44vh}#ruler .zone{display:none}.btn .lt{display:none}#crumbs .t{font-size:16px;max-width:52vw;margin-right:4px}#crumbs{padding:0 10px}#crumbs .t+.c:last-child{display:none}}
 </style>
 
 <div id="scene" role="img" aria-label="3D ocean of 7,124 songs. Seas are genres, depth is calm, color is mood. Use the labels, search or keyboard shortcuts to explore."></div>
@@ -185,7 +243,8 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 <div id="top" class="hud">
   <button class="btn" id="up" aria-label="Rise one level" title="Rise one level" disabled>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="lt">Rise</span></button>
-  <div id="crumbs" class="panel"><span class="t">Sinatra’s Ocean</span></div>
+  <div id="crumbs" class="panel"></div>
+  <button class="btn" id="share" hidden aria-label="Share this ocean" title="Share this ocean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="lt">Share</span></button>
   <button class="btn" id="help" aria-label="How to read the ocean" title="How to read the ocean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg></button>
   <button class="btn" id="motion" aria-label="Toggle motion" title="Toggle motion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2l2-6 3 12 3-9 2 5 2-2h4"/></svg><span class="lt" id="motionT">Motion</span></button>
   <button class="btn" id="find" aria-label="Search songs, artists, genres and playlists" title="Search (/)">
@@ -213,7 +272,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 
 <div id="welcome" class="hud" hidden>
   <div class="wbox panel" role="dialog" aria-modal="true" aria-labelledby="wT">
-    <div class="eyebrow mono">7,124 songs · 13 seas · 250 playlists</div>
+    <div class="eyebrow mono" id="wEyebrow"></div>
     <h1 id="wT">Sinatra’s Ocean</h1>
     <p class="lede">A map of one listener’s library. Every song sits in the sea of its genre, and niche genres sink into pockets below broader ones.</p>
     <div class="keys">
@@ -224,6 +283,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
     <p class="how mono" id="wHow"></p>
     <button class="kb-link mono" id="wKeys" hidden>Keyboard shortcuts · press ? anytime</button>
     <button class="btn primary" id="wGo">Dive in</button>
+    <button class="kb-link mono" id="wMake" style="margin:14px 0 0;text-align:center;width:100%">Or make an ocean from your own Spotify library →</button>
   </div>
 </div>
 <div id="keyhelp" class="hud" hidden>
@@ -253,6 +313,72 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
     </div>
   </div>
 </div>
+
+<div id="omenu" class="hud panel" role="menu" hidden></div>
+<div id="intro" class="hud" hidden aria-hidden="true"><div class="it" id="introT"></div><div class="ic" id="introC"></div></div>
+
+<div id="make" class="hud modal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="mkT">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 id="mkT">Make your own ocean</h2>
+    <p class="lede">Your Liked Songs, charted the same way as Sinatra’s Ocean. It takes about a minute.</p>
+    <ol class="steps">
+      <li><span>Open <a href="https://exportify.net" target="_blank" rel="noopener">exportify.net</a> and sign in with Spotify.</span></li>
+      <li><span>Find <b>Liked Songs</b> (the first row) and press its <b>Export</b> button. It downloads one CSV file.</span></li>
+      <li><span>Drop that file here.</span></li>
+    </ol>
+    <div class="drop" id="drop">
+      <p>Drop your Liked Songs CSV here</p>
+      <button class="btn primary" id="pick">Choose files</button>
+      <input type="file" id="files" accept=".csv,text/csv,.zip,application/zip" hidden>
+    </div>
+    <div id="mkProg" hidden><div class="ic mono" id="mkStep" role="status" aria-live="polite"></div><div class="bar"><i id="mkBar"></i></div></div>
+    <div class="err" id="mkErr" role="alert" hidden></div>
+    <p class="fine">Your files stay on this device. Nothing is uploaded unless you choose Share later.</p>
+  </div>
+</div>
+
+<div id="mine" class="hud modal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="miT">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 id="miT">Your oceans</h2>
+    <p class="lede">Oceans saved in this browser.</p>
+    <div class="mlist" id="mlist"></div>
+    <div class="cta"><button class="btn primary" id="miMake">Make a new ocean</button></div>
+  </div>
+</div>
+
+<div id="sharebox" class="hud modal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 id="shT">Share your ocean</h2>
+    <div id="shForm">
+      <label class="field">Your name<input type="text" id="shName" maxlength="40" autocomplete="nickname" placeholder="e.g. Sam"></label>
+      <label class="field">Title<input type="text" id="shTitle" maxlength="60" placeholder="Sam’s Ocean"></label>
+      <label class="check"><input type="checkbox" id="shList"><span>Show it on the gallery wall<small>Off: only people with the link can open it.</small></span></label>
+      <div class="notice" id="shNotice"></div>
+      <div class="err" id="shErr" role="alert" hidden></div>
+      <div class="cta"><button class="btn primary" id="shGo">Share</button></div>
+    </div>
+    <div id="shDone" hidden>
+      <p class="lede" id="shDoneL">Your ocean is live. Anyone with this link can open it:</p>
+      <div class="copyrow"><input type="text" id="shLink" readonly aria-label="Share link"><button class="btn" data-copy="shLink">Copy</button></div>
+      <p class="fine"><b>Keep this recovery link private.</b> It lets you edit or delete this ocean from another device, and it won’t be shown again.</p>
+      <div class="copyrow"><input type="text" id="shKey" readonly aria-label="Recovery link"><button class="btn" data-copy="shKey">Copy</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="gallery" class="hud modal" hidden>
+  <div class="mbox panel wide" role="dialog" aria-modal="true" aria-labelledby="gaT">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 id="gaT">The gallery</h2>
+    <p class="lede">Oceans other listeners chose to show. Open one to explore it.</p>
+    <div class="grid" id="grid"></div>
+    <div class="err" id="gaErr" role="alert" hidden></div>
+    <div class="cta"><button class="btn" id="gaMore" hidden>Show more</button><button class="btn primary" id="gaMake">Make your own</button></div>
+  </div>
+</div>
 <div id="search" class="hud" hidden>
   <div class="box panel">
     <input id="q" type="search" placeholder="Songs, artists, genres, playlists" autocomplete="off" aria-label="Search">
@@ -260,15 +386,40 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
   </div>
 </div>
 
-<script>window.OCEAN_EMBED=true;</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="config.js"></script>
+<script src="oceans.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 (async function(){
 const EMBED = !!window.OCEAN_EMBED;
-let D = window.OCEAN_DATA;
+/* which ocean: Sinatra's (home), one saved on this device, or a shared one from the gallery */
+const ROUTE = ARC.route(); let D = null, SRC = {kind:'home'}, LOAD_ERR = '';
+try{
+  if(ROUTE.kind==='local'){ const rec=await ARC.store.get(ROUTE.id); if(rec){ D=rec.ocean; SRC={kind:'local',rec}; } else LOAD_ERR='That ocean isn’t saved on this device.'; }
+  else if(ROUTE.kind==='remote'||ROUTE.kind==='claim'){
+    if(!ARC.canShare) LOAD_ERR='Shared oceans open on the full site.';
+    else { const r=await ARC.api.get(ROUTE.id); D=r.ocean;
+      if(ROUTE.kind==='claim'){ /* recovery link: keep a copy here with its edit key */
+        const all=await ARC.store.list(); let rec=all.find(x=>x.remote&&x.remote.id===ROUTE.id);
+        if(!rec) rec={id:ARC.newId(), created:Date.now(), ocean:D};
+        rec.title=r.title; rec.name=r.name; rec.updated=Date.now(); rec.remote={id:ROUTE.id,key:ROUTE.key,listed:!!r.listed}; await ARC.store.put(rec);
+        history.replaceState(null,'','#local-'+rec.id); SRC={kind:'local',rec}; }
+      else SRC={kind:'remote',id:ROUTE.id,title:r.title,name:r.name}; } }
+}catch(e){ LOAD_ERR=e.message||'Couldn’t open that ocean.'; D=null; SRC={kind:'home'}; }
+if(!D) D = window.OCEAN_DATA;
 if(!D){ try{ D = await (await fetch('ocean.json')).json(); }catch(e){ document.getElementById('loading').textContent='Could not load the ocean data.'; return; } }
-const S = D.songs, N = S.id.length, P = D.pockets, SEAS = D.seas, PL = D.playlists;
+const S = D.songs, N = S.id.length, P = D.pockets, SEAS = D.seas, PL = D.playlists||[];
+/* older data has one playlist per song; newer data a list */
+if(!S.pl) S.pl=S.id.map(()=>[]); else if(S.pl.length && !Array.isArray(S.pl[0])) S.pl=S.pl.map(x=>x>=0?[x]:[]);
+const TITLE = SRC.kind==='local' ? SRC.rec.title : SRC.kind==='remote' ? SRC.title : 'Sinatra’s Ocean';
+const IS_HOME = SRC.kind==='home';
+document.title = IS_HOME ? 'Sinatra’s Ocean' : TITLE + ' · Sinatra’s Ocean';
+{ const nS=SEAS.length, nP=PL.length; const fmt=n=>n.toLocaleString();
+  document.querySelector('#loading small').textContent=`${fmt(N)} songs · ${nS} seas`;
+  document.getElementById('wEyebrow').textContent=`${fmt(N)} songs · ${nS} seas${nP?' · '+fmt(nP)+' playlists':''}`;
+  document.getElementById('scene').setAttribute('aria-label',`3D ocean of ${fmt(N)} songs. Seas are genres, depth is calm, color is mood. Use the labels, search or keyboard shortcuts to explore.`); }
 const $ = id => document.getElementById(id);
 let reduce = false; try{ const m=localStorage.getItem('ocean-motion'); if(m) reduce = m==='off'; }catch(e){}
 
@@ -316,16 +467,16 @@ const artIdx=new Map(); const AID=new Float32Array(N); for(let i=0;i<N;i++){ con
 function rank(arr){ const idx=[...arr.keys()].sort((a,b)=>arr[a]-arr[b]); const r=new Float32Array(arr.length); idx.forEach((i,k)=>r[i]=k/(arr.length-1)); return r; }
 const RK={e:rank(S.e), dn:rank(S.dn), tp:rank(S.bpm), sp:rank(S.sp), ld:rank(S.ld)};
 function uMotionNow(){ return reduce?0:1; }
-const uniforms = { uTime:{value:0}, uMotion:{value:reduce?0:1}, uFilter:{value:0}, uPix:{value:renderer.getPixelRatio()}, uFar:{value:2600}, uHov:{value:-1}, uHovArt:{value:-1}, uSel:{value:-1}, uGlow:{value:1}, uFocus:{value:0} };
+const uniforms = { uTime:{value:0}, uMotion:{value:reduce?0:1}, uFilter:{value:0}, uPix:{value:renderer.getPixelRatio()}, uFar:{value:2600}, uHov:{value:-1}, uHovArt:{value:-1}, uSel:{value:-1}, uGlow:{value:1}, uFocus:{value:0}, uIntro:{value:1} };
 const mat = new THREE.ShaderMaterial({ uniforms, transparent:true, depthWrite:false, blending:THREE.NormalBlending,
- vertexShader:`attribute vec3 col; attribute float size; attribute float ring; attribute float hl; attribute float phase; attribute vec4 feat; attribute vec4 feat2; attribute float sid; attribute float aid; attribute float foc;
- uniform float uTime,uMotion,uFilter,uPix,uFar,uHov,uHovArt,uSel,uGlow,uFocus; varying vec3 vC; varying float vR, vA, vS, vSeed, vHov, vSel; varying vec4 vF, vG;
- void main(){ vec3 p=position; p.x+=sin(uTime*.55+phase)*2.2*uMotion; p.y+=sin(uTime*.8+phase*1.7)*1.6*uMotion; p.z+=cos(uTime*.45+phase)*2.2*uMotion;
+ vertexShader:`attribute vec3 col; attribute float size; attribute float ring; attribute float hl; attribute float phase; attribute vec4 feat; attribute vec4 feat2; attribute float sid; attribute float aid; attribute float foc; attribute float stg;
+ uniform float uTime,uMotion,uFilter,uPix,uFar,uHov,uHovArt,uSel,uGlow,uFocus,uIntro; varying vec3 vC; varying float vR, vA, vS, vSeed, vHov, vSel; varying vec4 vF, vG;
+ void main(){ vec3 p=position; float it=clamp(uIntro*1.7-stg*.7,0.,1.); it=it*it*(3.-2.*it); p.y-=(1.-it)*520.; p.x+=sin(uTime*.55+phase)*2.2*uMotion; p.y+=sin(uTime*.8+phase*1.7)*1.6*uMotion; p.z+=cos(uTime*.45+phase)*2.2*uMotion;
   vec4 mv=modelViewMatrix*vec4(p,1.); float d=-mv.z; float hov=abs(sid-uHov)<.5?1.:0.; float sib=(abs(aid-uHovArt)<.5&&hov<.5)?1.:0.;
   float sel=abs(sid-uSel)<.5?1.:0.; float framed=max(sel,hov*(1.-uMotion)); float out_=(uFilter<.5&&uFocus>.5&&foc<.5&&hov<.5&&sel<.5)?1.:0.; float s=size*(hl>.5?1.6:1.)*(1.+hov*.9+sel*.45)*(1.+framed*.4)*(1.-.3*out_);
   gl_PointSize=clamp(s*uPix*(640./d),2.,50.*uPix);
   float fade=1.-smoothstep(uFar*.55,uFar,d); float dim=(uFilter>.5&&hl<.5)?.1:(out_>.5?.26:1.);
-  vA=fade*dim; vC=mix(col,vec3(dot(col,vec3(.3,.45,.25)))*vec3(.8,.9,1.),out_*.75)*uGlow*(1.+.45*sib+.3*hov); vR=ring; vS=gl_PointSize/uPix; vF=feat; vG=feat2; vSeed=sid; vHov=hov; vSel=sel; gl_Position=projectionMatrix*mv; }`,
+  vA=fade*dim*it; vC=mix(col,vec3(dot(col,vec3(.3,.45,.25)))*vec3(.8,.9,1.),out_*.75)*uGlow*(1.+.45*sib+.3*hov); vR=ring; vS=gl_PointSize/uPix; vF=feat; vG=feat2; vSeed=sid; vHov=hov; vSel=sel; gl_Position=projectionMatrix*mv; }`,
  fragmentShader:`uniform float uTime,uMotion; varying vec3 vC; varying float vR, vA, vS, vSeed, vHov, vSel; varying vec4 vF, vG;
  float hash(float n){ return fract(sin(n)*43758.5453); }
  float barH(float i, float Nb, vec4 F, vec4 G, float seed){
@@ -381,14 +532,14 @@ const mat = new THREE.ShaderMaterial({ uniforms, transparent:true, depthWrite:fa
 
 function makePoints(idx, posFn){
   const n=idx.length, g=new THREE.BufferGeometry();
-  const pos=new Float32Array(n*3), col=new Float32Array(n*3), size=new Float32Array(n), ring=new Float32Array(n), hl=new Float32Array(n), ph=new Float32Array(n), ft=new Float32Array(n*4), ft2=new Float32Array(n*4), sid=new Float32Array(n), aid=new Float32Array(n), foc=new Float32Array(n).fill(1);
+  const pos=new Float32Array(n*3), col=new Float32Array(n*3), size=new Float32Array(n), ring=new Float32Array(n), hl=new Float32Array(n), ph=new Float32Array(n), ft=new Float32Array(n*4), ft2=new Float32Array(n*4), sid=new Float32Array(n), aid=new Float32Array(n), foc=new Float32Array(n).fill(1), stg=new Float32Array(n);
   idx.forEach((i,k)=>{ const p=posFn(i,k); pos.set(p,k*3); const c=moodColor(S.v[i]/100,S.e[i]/100); col.set([c.r,c.g,c.b],k*3);
     size[k]=6.5; ring[k]=S.inf[i]?1:0; ph[k]=(i*12.9898)%6.283;
-    ft.set([RK.e[i], RK.dn[i], S.ac[i]/100, RK.tp[i]],k*4); ft2.set([RK.sp[i], S.ins[i]/100, RK.ld[i], S.bpm[i]],k*4); sid[k]=i; aid[k]=AID[i]; });
+    ft.set([RK.e[i], RK.dn[i], S.ac[i]/100, RK.tp[i]],k*4); ft2.set([RK.sp[i], S.ins[i]/100, RK.ld[i], S.bpm[i]],k*4); sid[k]=i; aid[k]=AID[i]; stg[k]=SEAS.length>1?sOf(i)/(SEAS.length-1):0; });
   g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('col',new THREE.BufferAttribute(col,3));
   g.setAttribute('size',new THREE.BufferAttribute(size,1)); g.setAttribute('ring',new THREE.BufferAttribute(ring,1));
   g.setAttribute('hl',new THREE.BufferAttribute(hl,1)); g.setAttribute('phase',new THREE.BufferAttribute(ph,1));
-  g.setAttribute('feat',new THREE.BufferAttribute(ft,4)); g.setAttribute('feat2',new THREE.BufferAttribute(ft2,4)); g.setAttribute('sid',new THREE.BufferAttribute(sid,1)); g.setAttribute('aid',new THREE.BufferAttribute(aid,1)); g.setAttribute('foc',new THREE.BufferAttribute(foc,1));
+  g.setAttribute('feat',new THREE.BufferAttribute(ft,4)); g.setAttribute('feat2',new THREE.BufferAttribute(ft2,4)); g.setAttribute('sid',new THREE.BufferAttribute(sid,1)); g.setAttribute('aid',new THREE.BufferAttribute(aid,1)); g.setAttribute('foc',new THREE.BufferAttribute(foc,1)); g.setAttribute('stg',new THREE.BufferAttribute(stg,1));
   const pts=new THREE.Points(g,mat); pts.userData.idx=idx; pts.frustumCulled=false; return pts;
 }
 const all=[...Array(N).keys()];
@@ -737,7 +888,14 @@ function stepFlight(now){ if(!flight) return; let t=Math.min(1,Math.max(0,(now-f
 /* ---------- levels ---------- */
 const st={level:'ocean',sea:-1,pocket:-1};
 function oceanView(){ st.level='ocean'; st.sea=-1; st.pocket=-1; uniforms.uFar.value=uniforms.uFilter.value>.5?9000:2600;
-  const asp=camera.aspect; const cam = asp<1 ? new THREE.Vector3(0, 2300+2600/asp, 900+500/asp) : new THREE.Vector3(0,1900*Math.max(1,1.4/asp),2700*Math.max(1,1.4/asp)); const xs=SEAS.map(q=>q.x), zs=SEAS.map(q=>q.z); const cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2; cam.x+=cx; cam.z+=cz; const lift = asp<1 ? 0 : 1; cam.y*=1-.12*lift; cam.z+=400*lift; fly(cam, new THREE.Vector3(cx,-150+560*lift,cz-1500*lift), 1.6); refresh(); }
+  const asp=camera.aspect; const cam = asp<1 ? new THREE.Vector3(0, 2300+2600/asp, 900+500/asp) : new THREE.Vector3(0,1900*Math.max(1,1.4/asp),2700*Math.max(1,1.4/asp)); const xs=SEAS.map(q=>q.x), zs=SEAS.map(q=>q.z); const cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2;
+  const ext=Math.max(...SEAS.map(q=>Math.hypot(q.x-cx,q.z-cz)+q.r)); const fit=Math.max(.7,ext/2044)*1.08; cam.multiplyScalar(fit);   /* frame any ocean's size */
+  cam.x+=cx; cam.z+=cz; const lift = asp<1 ? 0 : 1; cam.y*=1-.12*lift; cam.z+=400*lift*fit; const tgt=new THREE.Vector3(cx,-150+560*lift,cz-1500*lift*fit);
+  /* back the camera off until every sea's edge is on screen, clear of the top bar and the bottom panels */
+  { const probe=camera.clone(); const dir=cam.clone().sub(tgt); const pts=[]; SEAS.forEach(q=>{ for(let a=0;a<8;a++){ const t=a/8*Math.PI*2; pts.push(new THREE.Vector3(q.x+Math.cos(t)*q.r*.85,0,q.z+Math.sin(t)*q.r*.85)); } });
+    const ok=k=>{ probe.position.copy(tgt).addScaledVector(dir,k); probe.lookAt(tgt); probe.updateMatrixWorld(); return pts.every(v=>{ const u=v.clone().project(probe); return u.z<1&&Math.abs(u.x)<.92&&u.y<.72&&u.y>-.8; }); };
+    let k=1; if(!ok(k)){ let lo=1,hi=3; for(let i=0;i<14;i++){ const m=(lo+hi)/2; if(ok(m)) hi=m; else lo=m; } k=hi; } cam.copy(tgt).addScaledVector(dir,k); }
+  fly(cam, tgt, 1.6); refresh(); }
 function frameOf(idx){ const c=new THREE.Vector3(); idx.forEach(i=>{c.x+=S.p[i][0];c.y+=S.p[i][1];c.z+=S.p[i][2];}); c.divideScalar(Math.max(1,idx.length));
   let r=0; idx.forEach(i=>{ r=Math.max(r,Math.hypot(S.p[i][0]-c.x,S.p[i][2]-c.z)); }); return {c,r}; }
 const seaSongs=SEAS.map(()=>[]); for(let i=0;i<N;i++) seaSongs[sOf(i)].push(i);
@@ -809,10 +967,10 @@ function refresh(){
   { const rl=[]; if(st.level!=='ocean') P.forEach((p,i)=>{ if(p.s!==st.sea||p.c<8) return;
       if(st.level==='sea' ? p.d===0 : p.p===st.pocket) rl.push([i,.85]); else if(st.level==='pocket' && i===st.pocket) rl.push([i,.5]); }); setRims(rl); }
   crumbs(); $('up').disabled = st.level==='ocean';
-  $('live').textContent = st.level==='ocean' ? 'The full ocean, 13 seas' : st.level==='sea' ? `${SEAS[st.sea].n} sea, ${SEAS[st.sea].c} songs` : `${P[st.pocket].n}, ${subtree(st.pocket).reduce((n,k)=>n+songsInPocket[k].length,0)} songs, in ${SEAS[st.sea].n}`;
+  $('live').textContent = st.level==='ocean' ? `The full ocean, ${SEAS.length} seas` : st.level==='sea' ? `${SEAS[st.sea].n} sea, ${SEAS[st.sea].c} songs` : `${P[st.pocket].n}, ${subtree(st.pocket).reduce((n,k)=>n+songsInPocket[k].length,0)} songs, in ${SEAS[st.sea].n}`;
   $('hint').style.opacity = st.level==='ocean' && !taught ? 1 : 0;
 }
-function crumbs(){ const c=$('crumbs'); c.replaceChildren(); const t=document.createElement('span'); t.className='t'; t.textContent='Sinatra’s Ocean'; c.appendChild(t);
+function crumbs(){ const c=$('crumbs'); c.replaceChildren(); const t=document.createElement('button'); t.className='t'; t.id='otitle'; t.appendChild(el('span',null,TITLE)); t.setAttribute('aria-haspopup','menu'); t.setAttribute('aria-expanded',String(!$('omenu').hidden)); t.title='Switch oceans'; t.onclick=e=>{ e.stopPropagation(); toggleMenu(); }; c.appendChild(t);
   const add=(txt,fn)=>{ if(c.children.length>1){ const i=document.createElement('i'); i.textContent='›'; c.appendChild(i); } const s=document.createElement('button'); s.className='c'; s.textContent=txt; s.onclick=fn; c.appendChild(s); };
   add('Ocean',oceanView); if(st.sea>=0) add(SEAS[st.sea].n,()=>goSea(st.sea)); if(st.pocket>=0) pocketPath(st.pocket).forEach(pi=>add(P[pi].n.split(' / ')[0],()=>goPocket(pi))); }
 const v3=new THREE.Vector3();
@@ -859,12 +1017,12 @@ function makePlayer(kind,id,h){ const pl=el('div'); pl.id='player'; pl.style.min
   pl.append(ph,f); return pl; }
 /* ---------- playlist card ---------- */
 let curPl=-1;
-function plSongs(pi){ const m=[]; for(let i=0;i<N;i++) if(S.pl[i]===pi) m.push(i); return m; }
+function plSongs(pi){ const m=[]; for(let i=0;i<N;i++) if(S.pl[i].includes(pi)) m.push(i); return m; }
 function showPlaylist(pi){ const m=plSongs(pi); curPl=pi;
   setHL(new Set(m), `${PL[pi]} · ${m.length} songs`);
   const segs=[]; for(let k=1;k<m.length;k++) segs.push([...S.p[m[k-1]],...S.p[m[k]]]); setLines(segs,0xffe2a8,.85);
   const body=[];
-  if(D.koans&&D.koans[pi]) body.push(el('div','koan',D.koans[pi]));
+  const kn=(D.koans&&D.koans[pi])||(D.desc&&D.desc[pi]); if(kn) body.push(el('div','koan'+(D.koans&&D.koans[pi]?'':' reading'),kn));
   const avg=k=>Math.round(m.reduce((a,i)=>a+S[k][i],0)/m.length); const bpm=Math.round(m.reduce((a,i)=>a+S.bpm[i],0)/m.length);
   const mt=el('div','meter'); const mv=avg('v');
   mt.append(...meter('Energy',avg('e'),'var(--accent)',avg('e')+''), ...meter('Mood',mv,mv<50?'var(--cool)':'var(--warm)',mv<35?'blue':mv>65?'bright':'mixed'), ...meter('Tempo',Math.min(100,bpm/2),'var(--mid)',bpm+' bpm'));
@@ -907,7 +1065,7 @@ function songCard(i,fromPl){ uniforms.uSel.value=i;
   const m=el('div','meter'); const vc=S.v[i]<50?'var(--cool)':'var(--warm)';
   m.append(...meter('Energy',S.e[i],'var(--accent)',S.e[i]+''), ...meter('Mood',S.v[i],vc,S.v[i]<35?'blue':S.v[i]>65?'bright':'mixed'), ...meter('Tempo',Math.min(100,S.bpm[i]/2),'var(--mid)',S.bpm[i]+' bpm'));
   body.push(m);
-  const pr=el('div','row'); const pb=el('button','tag',PL[S.pl[i]]); pb.title='Open this playlist'; pb.onclick=()=>showPlaylist(S.pl[i]); pr.appendChild(pb); body.push(pr);
+  if(S.pl[i].length){ const pr=el('div','row'); S.pl[i].slice(0,4).forEach(q=>{ const pb=el('button','tag',PL[q]); pb.title='Open this playlist'; pb.onclick=()=>showPlaylist(q); pr.appendChild(pb); }); if(S.pl[i].length>4) pr.appendChild(el('span','note','+'+(S.pl[i].length-4)+' more')); body.push(pr); }
   if(S.xs[i].length){ const xr=el('div','row'); xr.appendChild(el('span','note','Also touches:')); S.xs[i].forEach(s=>{ const b=el('button','tag',SEAS[s].n); b.onclick=()=>goSea(s); xr.appendChild(b); }); body.push(xr);
     const p=S.p[i]; setLines(S.xs[i].map(s=>[...p,SEAS[s].x,-140,SEAS[s].z]), 0x8fd3ff, .6, false); } else setLines([]);
   if(EMBED) body.push(makePlayer('track',S.id[i],80));
@@ -957,7 +1115,7 @@ document.body.appendChild(tip);
 let tipSong=-1, tipWorld=null, hoverCand=-1, hoverT=0, lastTap={t:0,x:0,y:0};
 function showTip(i,world){ tipSong=i; tipWorld=world; uniforms.uHov.value=i; uniforms.uHovArt.value=AID[i];
   tip.querySelector('.t1').textContent=S.t[i]; tip.querySelector('.t2').textContent=S.a[i];
-  tip.querySelector('.t3').textContent=P[S.pk[i]].n.split(' / ')[0]+' · '+PL[S.pl[i]]; tip.hidden=false; placeTip(); }
+  tip.querySelector('.t3').textContent=P[S.pk[i]].n.split(' / ')[0]+(S.pl[i].length?' · '+PL[S.pl[i][0]]:''); tip.hidden=false; placeTip(); }
 function hideTip(){ tipSong=-1; tipWorld=null; uniforms.uHov.value=-1; uniforms.uHovArt.value=-1; tip.hidden=true; }
 function placeTip(){ if(tipSong<0) return; v3.set(...S.p[tipSong]).project(camera); if(v3.z>1){ tip.hidden=true; return; }
   const x=(v3.x*.5+.5)*innerWidth, y=(-v3.y*.5+.5)*innerHeight; const box=tip.querySelector('.box');
@@ -998,7 +1156,7 @@ sb.addEventListener('click',e=>{ if(e.target===sb){ sb.hidden=true; q.blur(); } 
 q.addEventListener('input',renderResults);
 function section(title,items){ if(!items.length) return; R.appendChild(el('h4',null,title)); const l=el('div','list'); items.forEach(([a,b,fn])=>{ const bt=el('button'); bt.append(el('span',null,a),el('em',null,b)); bt.onclick=()=>{ sb.hidden=true; q.blur(); fn(); }; l.appendChild(bt); }); R.appendChild(l); }
 function renderResults(){ R.replaceChildren(); const s=q.value.trim().toLowerCase();
-  if(!s){ section('Your playlists', PL.map((p,i)=>[p, S.pl.filter(x=>x===i).length+' songs', ()=>showPlaylist(i)])); return; }
+  if(!s){ { const pc=new Array(PL.length).fill(0); S.pl.forEach(a=>a.forEach(q=>pc[q]++)); section('Playlists', PL.map((p,i)=>[p, pc[i]+' songs', ()=>showPlaylist(i)])); } return; }
   section('Seas', SEAS.map((x,i)=>[x.n,x.c+' songs',()=>goSea(i)]).filter(r=>r[0].toLowerCase().includes(s)));
   section('Genres', P.map((p,i)=>[p.n,SEAS[p.s].n,()=>goPocket(i)]).filter(r=>r[0].toLowerCase().includes(s)).slice(0,12));
   section('Playlists', PL.map((p,i)=>[p,'playlist',()=>showPlaylist(i)]).filter(r=>r[0].toLowerCase().includes(s)).slice(0,10));
@@ -1019,7 +1177,7 @@ $('wx').onclick=cycleWx;
 /* WASD / arrow keys: swim relative to where you're looking; Q/E or PageDown/PageUp to sink/rise */
 const keys=new Set(); const KEYMAP={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyE:'u',PageUp:'u',KeyQ:'d',PageDown:'d'};
 function typing(){ const a=document.activeElement; return a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable); }
-addEventListener('keydown',e=>{ const k=KEYMAP[e.code]; if(!k||typing()||e.metaKey||e.ctrlKey||e.altKey) return; if(!$('welcome').hidden||!$('search').hidden) return;
+addEventListener('keydown',e=>{ const k=KEYMAP[e.code]; if(!k||typing()||e.metaKey||e.ctrlKey||e.altKey) return; if(!$('welcome').hidden||!$('search').hidden||anyModal()) return;
   keys.add(k); e.preventDefault(); if(flight){ flight=null; controls.enabled=true; } if(tipSong>=0) hideTip(); });
 addEventListener('keyup',e=>{ const k=KEYMAP[e.code]; if(k) keys.delete(k); });
 addEventListener('blur',()=>keys.clear());
@@ -1037,6 +1195,7 @@ function showWelcome(){ $('welcome').hidden=false; setTimeout(()=>$('wGo').focus
 function hideWelcome(){ $('welcome').hidden=true; try{ localStorage.setItem('ocean-welcomed','1'); }catch(e){} }
 $('wGo').onclick=hideWelcome; $('welcome').addEventListener('click',e=>{ if(e.target.id==='welcome') hideWelcome(); });
 addEventListener('keydown',e=>{ if(e.key!=='Escape') return;
+  if(closeTop()){ e.preventDefault(); return; }
   if(!$('welcome').hidden){ hideWelcome(); return; }
   if(!sb.hidden){ sb.hidden=true; document.activeElement&&document.activeElement.blur(); return; }
   e.preventDefault(); keys.clear(); hideTip(); closeSheet(); oceanView(); });
@@ -1054,7 +1213,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); hideKeys(); hideWelcome(); openSearch(); return; }
   if(typing()||e.ctrlKey||e.metaKey||e.altKey) return;
   if(!$('keyhelp').hidden){ if(e.key==='?'||e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); hideKeys(); } return; }
-  if(!$('welcome').hidden || !sb.hidden) return;
+  if(!$('welcome').hidden || !sb.hidden || anyModal()) return;
   const k=e.key;
   { const ae=document.activeElement; if((k===' '||k==='Enter') && ae && ae!==document.body && (ae.tagName==='BUTTON'||ae.tagName==='A'||ae.classList.contains('lbl'))) return; }
   if(k==='?'){ e.preventDefault(); showKeys(); }
@@ -1097,7 +1256,7 @@ function frame(now){
   hazes.forEach((h,i)=>{ const d=camera.position.distanceTo(h.position); h.material.opacity = (i===st.sea?0.02:0.05) + 0.16*Math.min(1,Math.max(0,(d-500)/1400)); });
   const above=y>0; const cp0=camera.position; contours.forEach(l=>{ l.visible=above; }); grat.visible=above; surf.visible=above; sky.visible=above; stars.visible=above; moon.visible=above; clouds.visible=above;
   waves.position.set(Math.round(cp0.x/WAVE_STEP)*WAVE_STEP,0,Math.round(cp0.z/WAVE_STEP)*WAVE_STEP); waveMat.uniforms.uC.value.set(waves.position.x,waves.position.z); waveMat.uniforms.uBelow.value=above?0:1; floorMat.uniforms.uAbove.value=above?1:0;
-  const dt=Math.min(.05,(now-(frame.last||now))/1000); frame.last=now; stepSnow(dt); stepKeys(dt); stepZoom(dt);
+  const dt=Math.min(.05,(now-(frame.last||now))/1000); frame.last=now; stepSnow(dt); stepKeys(dt); stepZoom(dt); stepIntro(now);
   const cp=camera.position; const sunk=Math.max(0,-cp.y); const shaftOp = above?0:Math.max(0,1-sunk/650)*Math.max(LIGHT*(.4+.6*Math.min(1,Math.max(0,EL*2))), (1-DAY)*MOONLIT*.35*(1-.7*WX));
   shafts.children.forEach(pl=>{ const u=pl.userData; pl.position.set(cp.x+u.ox, -u.h/2+2, cp.z+u.oz); pl.rotation.y=Math.atan2(cp.x-pl.position.x, cp.z-pl.position.z);
     pl.material.opacity = shaftOp*u.base*(0.75+0.25*Math.sin(now/1000*.35*(reduce?0:1)+u.ph)); });
@@ -1108,6 +1267,153 @@ function frame(now){
   renderer.render(scene,camera); placeLabels(); placeTip(); requestAnimationFrame(frame);
 }
 camera.position.set(0,2600,3600); controls.target.set(0,-150,0);
+
+/* ================= your own oceans, sharing, gallery ================= */
+const MODALS=['make','mine','sharebox','gallery'];
+function anyModal(){ return MODALS.some(id=>!$(id).hidden) || !$('omenu').hidden; }
+let lastFocus=null;
+function openModal(id){ closeMenu(); MODALS.forEach(m=>{ if(m!==id) $(m).hidden=true; }); lastFocus=document.activeElement; $(id).hidden=false; keys.clear(); hideTip();
+  setTimeout(()=>{ const f=$(id).querySelector('input:not([hidden]):not([type=checkbox]),.btn.primary,.btn'); f&&f.focus(); },40); }
+function closeModal(id){ $(id).hidden=true; if(lastFocus&&document.contains(lastFocus)) lastFocus.focus(); }
+function closeTop(){ if(!$('omenu').hidden){ closeMenu(); $('otitle')&&$('otitle').focus(); return true; } for(const m of MODALS) if(!$(m).hidden){ closeModal(m); return true; } return false; }
+MODALS.forEach(id=>{ $(id).addEventListener('click',e=>{ if(e.target.id===id||e.target.closest('[data-close]')) closeModal(id); }); });
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{ const i=$(b.dataset.copy); i.select();
+  try{ navigator.clipboard.writeText(i.value).then(()=>{ b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1600); },()=>{}); }catch(e){} }));
+const fmt=n=>Number(n).toLocaleString();
+function go(hash){ const f=document.createElement('div'); f.style.cssText='position:fixed;inset:0;z-index:40;background:#010810;opacity:0;transition:opacity .35s'; document.body.appendChild(f);
+  requestAnimationFrame(()=>f.style.opacity=1); setTimeout(()=>{ history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:'')); location.reload(); },380); }
+function fullSiteNote(box,what){ if(ARC.onFullSite&&!ARC.API){ box.replaceChildren(el('p','lede',`${what} aren’t switched on for this site yet.`)); return; }
+  box.replaceChildren(el('p','lede',`${what} live on the full site, because pages on claude.ai can’t reach the gallery.`));
+  const a=el('a','btn primary','Open the full site'); a.href=ARC.FULL_SITE; a.target='_blank'; a.rel='noopener'; const c=el('div','cta'); c.appendChild(a); box.appendChild(c); }
+
+/* ---------- the ocean menu ---------- */
+async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } const m=$('omenu'); m.replaceChildren(); const mine=await ARC.store.list();
+  const item=(label,em,fn)=>{ const b=document.createElement('button'); b.setAttribute('role','menuitem'); b.append(el('span',null,label)); if(em) b.append(el('em',null,em)); b.onclick=()=>{ closeMenu(); fn(); }; m.appendChild(b); return b; };
+  item('Sinatra’s Ocean', IS_HOME?'here':'', ()=>{ if(!IS_HOME) go(''); });
+  item('Your oceans', mine.length?String(mine.length):'', openMine);
+  item('Gallery', '', openGallery);
+  m.appendChild(document.createElement('hr'));
+  item('Make your own', '', openMake);
+  m.hidden=false; $('otitle')&&$('otitle').setAttribute('aria-expanded','true'); setTimeout(()=>m.querySelector('button').focus(),20); }
+function closeMenu(){ $('omenu').hidden=true; $('otitle')&&$('otitle').setAttribute('aria-expanded','false'); }
+addEventListener('click',e=>{ if(!$('omenu').hidden && !e.target.closest('#omenu') && !e.target.closest('#otitle')) closeMenu(); });
+$('omenu').addEventListener('keydown',e=>{ const bs=[...$('omenu').querySelectorAll('button')]; const i=bs.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){ e.preventDefault(); bs[(i+1)%bs.length].focus(); } else if(e.key==='ArrowUp'){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); } });
+
+/* ---------- make your own ---------- */
+const STEPS={read:'Reading your songs',genres:'Sorting genres into seas',pockets:'Nesting niche genres',infer:'Placing songs without genres',seas:'Charting the seas',layout:'Laying out the ocean',pockets2:'Sinking the pockets',songs:'Placing every song',playlists:'Reading your playlists',done:'Done'};
+function openMake(){ $('mkErr').hidden=true; $('mkProg').hidden=true; $('drop').hidden=false; openModal('make'); }
+$('pick').onclick=()=>$('files').click();
+$('files').onchange=()=>{ if($('files').files.length) makeFrom([...$('files').files]); $('files').value=''; };
+['dragenter','dragover'].forEach(t=>$('make').addEventListener(t,e=>{ e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave','drop'].forEach(t=>$('make').addEventListener(t,e=>{ e.preventDefault(); if(t==='drop'||e.target===$('make')) $('drop').classList.remove('over'); }));
+$('make').addEventListener('drop',e=>{ const fs=[...(e.dataTransfer?e.dataTransfer.files:[])]; if(fs.length) makeFrom(fs); });
+async function makeFrom(fileList){ $('mkErr').hidden=true; $('drop').hidden=true; $('mkProg').hidden=false; $('mkStep').textContent='Opening the files'; $('mkBar').style.width='3%';
+  try{ const files=await ARC.readFiles(fileList);
+    const ocean=await ARC.generate(files,(st_,f)=>{ $('mkStep').textContent=STEPS[st_]||st_; $('mkBar').style.width=Math.round(5+f*95)+'%'; });
+    const rec={id:ARC.newId(), title:'My Ocean', name:'', created:Date.now(), updated:Date.now(), ocean};
+    try{ await ARC.store.put(rec); }catch(e){ throw new Error('This browser wouldn’t save the ocean (private browsing can block it).'); }
+    try{ sessionStorage.setItem('arc-arrive',rec.id); }catch(e){}
+    go('local-'+rec.id);
+  }catch(err){ $('mkProg').hidden=true; $('drop').hidden=false; $('mkErr').textContent=err.message||String(err); $('mkErr').hidden=false; } }
+$('wMake').onclick=()=>{ hideWelcome(); openMake(); };
+$('miMake').onclick=openMake; $('gaMake').onclick=openMake;
+
+/* ---------- your oceans ---------- */
+async function openMine(){ await renderMine(); openModal('mine'); }
+async function renderMine(){ const L=$('mlist'); L.replaceChildren(); const list=await ARC.store.list();
+  if(!list.length){ L.appendChild(el('p','note','Nothing here yet. Oceans you make are saved in this browser.')); return; }
+  for(const r of list){ const it=el('div','mitem'); const left=el('div'); const nm=el('div','nm',r.title); const o=r.ocean||{};
+    const shared=r.remote?(r.remote.listed?'shared · on the gallery wall':'shared by link'):'only on this device';
+    left.append(nm, el('div','mt',`${fmt((o.songs&&o.songs.id.length)||0)} songs · ${(o.seas||[]).length} seas · ${shared}`)); it.appendChild(left);
+    const acts=el('div','acts'); const btn=(t,fn,cls='btn')=>{ const b=el('button',cls,t); b.onclick=fn; acts.appendChild(b); return b; };
+    btn('Open',()=>go('local-'+r.id),'btn primary');
+    btn(r.remote?'Share settings':'Share',()=>{ closeModal('mine'); openShare(r); });
+    btn('Rename',()=>{ const inp=document.createElement('input'); inp.type='text'; inp.value=r.title; inp.maxLength=60; inp.className='mt'; inp.setAttribute('aria-label','New name');
+      inp.style.cssText='height:34px;border-radius:8px;border:1px solid var(--line-strong);background:rgba(150,205,235,.05);color:var(--ink);padding:0 8px;font:15px "IBM Plex Sans",sans-serif';
+      nm.replaceWith(inp); inp.focus(); inp.select(); const save=async()=>{ const v=inp.value.trim(); if(v&&v!==r.title){ r.title=v; r.updated=Date.now(); await ARC.store.put(r);
+        if(r.remote&&ARC.canShare){ try{ await ARC.api.update(r.remote.id,r.remote.key,null,{title:v,name:r.name||'',listed:!!r.remote.listed}); }catch(e){ toast(e.message); } } } renderMine(); if(SRC.kind==='local'&&SRC.rec.id===r.id) go('local-'+r.id); };
+      inp.onkeydown=e=>{ if(e.key==='Enter') save(); if(e.key==='Escape'){ e.stopPropagation(); renderMine(); } }; inp.onblur=save; });
+    const del=btn('Delete',async()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent=r.remote?'Delete here and from the gallery?':'Really delete?'; return; }
+      if(r.remote&&ARC.canShare){ try{ await ARC.api.remove(r.remote.id,r.remote.key); }catch(e){ toast(e.message); return; } }
+      await ARC.store.del(r.id); if(SRC.kind==='local'&&SRC.rec.id===r.id){ go(''); return; } renderMine(); });
+    it.appendChild(acts); L.appendChild(it); } }
+
+/* ---------- share ---------- */
+let shareRec=null;
+function shareCounts(){ $('shNotice').textContent=`Anyone with the link will see these ${fmt(N)} liked songs. ${$('shList').checked?'It will also appear on the public gallery wall.':''}`; }
+$('shList').onchange=shareCounts;
+const ownTitle=n=>n?n+'’s Ocean':'My Ocean';
+$('shName').oninput=()=>{ if(!$('shTitle').dataset.touched) $('shTitle').placeholder=ownTitle($('shName').value.trim()); };
+$('shTitle').oninput=()=>{ $('shTitle').dataset.touched=1; };
+$('share').onclick=()=>{ if(SRC.kind==='local') openShare(SRC.rec); };
+function openShare(rec){ shareRec=rec; $('shDone').hidden=true; $('shForm').hidden=false; $('shErr').hidden=true;
+  if(!ARC.canShare){ $('shForm').hidden=true; $('shDone').hidden=false; fullSiteNote($('shDone'),'Sharing and the gallery'); openModal('sharebox'); return; }
+  $('shName').value=rec.name||''; $('shTitle').value=rec.title&&rec.title!=='My Ocean'?rec.title:''; $('shTitle').dataset.touched=$('shTitle').value?1:'';
+  $('shTitle').placeholder=ownTitle(rec.name||''); $('shList').checked=!!(rec.remote&&rec.remote.listed);
+  $('shT').textContent=rec.remote?'Share settings':'Share your ocean'; $('shGo').textContent=rec.remote?'Save changes':'Share';
+  shareCounts(); openModal('sharebox'); }
+function snapshot(){ return new Promise(res=>{ const cp=camera.position.clone(), ct=controls.target.clone(), above=camera.position.y>0;
+  camera.position.set(OC.x,OR*2.3+600,OC.z+OR*.9); camera.lookAt(OC.x,-150,OC.z); renderer.render(scene,camera);
+  const c=document.createElement('canvas'); c.width=480; c.height=300; const g=c.getContext('2d'); const src=renderer.domElement;
+  const sw=src.width, sh=src.height, k=Math.max(480/sw,300/sh); const w=480/k, h=300/k; g.drawImage(src,(sw-w)/2,(sh-h)/2,w,h,0,0,480,300);
+  camera.position.copy(cp); controls.target.copy(ct); camera.lookAt(ct);
+  try{ c.toBlob(b=>res(b),'image/webp',.78); }catch(e){ res(null); } }); }
+$('shGo').onclick=async()=>{ const rec=shareRec; if(!rec) return; const name=$('shName').value.trim(); const title=$('shTitle').value.trim()||ownTitle(name);
+  const listed=$('shList').checked; $('shGo').disabled=true; $('shGo').textContent='Sharing…'; $('shErr').hidden=true;
+  try{ const ocean=rec.ocean;
+    const counts={}; ocean.songs.pk.forEach(k=>{ const s_=ocean.pockets[k].s; counts[s_]=(counts[s_]||0)+1; });
+    const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([s_])=>ocean.seas[s_].n);
+    const meta={title,name,listed,songs:ocean.songs.id.length,seas:ocean.seas.length,top};
+    const thumb=(SRC.kind==='local'&&SRC.rec.id===rec.id)?await snapshot():null;
+    let first=false, r;
+    if(rec.remote){ r=await ARC.api.update(rec.remote.id,rec.remote.key,ocean,meta,thumb); }
+    else { r=await ARC.api.upload(ocean,meta,thumb); rec.remote={id:r.id,key:r.key}; first=true; }
+    rec.remote.listed=listed; rec.title=title; rec.name=name; rec.updated=Date.now(); await ARC.store.put(rec);
+    $('shForm').hidden=true; $('shDone').hidden=false; $('shLink').value=ARC.shareUrl(rec.remote.id);
+    $('shDoneL').textContent=first?'Your ocean is live. Anyone with this link can open it:':'Saved. The link stays the same:';
+    $('shKey').closest('.copyrow').hidden=!first; $('shKey').closest('.copyrow').previousElementSibling.hidden=!first; if(first) $('shKey').value=ARC.claimUrl(rec.remote.id,rec.remote.key);
+    $('shLink').focus(); $('shLink').select();
+  }catch(e){ $('shErr').textContent=e.message||String(e); $('shErr').hidden=false; }
+  $('shGo').disabled=false; $('shGo').textContent=rec.remote?'Save changes':'Share'; };
+
+/* ---------- gallery ---------- */
+let galBefore=null;
+async function openGallery(){ $('grid').replaceChildren(); $('gaErr').hidden=true; $('gaMore').hidden=true; galBefore=null; openModal('gallery');
+  if(!ARC.canShare){ const box=el('div'); $('grid').appendChild(box); fullSiteNote(box,'The gallery and shared oceans'); return; }
+  await loadGallery(); }
+async function loadGallery(){ try{ const r=await ARC.api.gallery(galBefore); const G=$('grid');
+    if(!r.items.length && !galBefore) G.appendChild(el('p','note','No oceans on the wall yet. Be the first: make yours and tick “Show it on the gallery wall”.'));
+    r.items.forEach(o=>{ const wrap=el('div'); wrap.style.display='flex'; wrap.style.flexDirection='column';
+      const c=document.createElement('button'); c.className='card'; c.setAttribute('aria-label',`${o.title}${o.name?' by '+o.name:''}, ${fmt(o.songs)} songs`);
+      const im=document.createElement('img'); im.alt=''; im.loading='lazy'; im.src=ARC.api.thumb(o.id); im.onerror=()=>{ im.style.visibility='hidden'; };
+      const cb=el('div','cb'); cb.append(el('div','ct',o.title), el('div','cm',`${o.name?'by '+o.name+' · ':''}${fmt(o.songs)} songs · ${o.seas} seas`), el('div','cs',(o.top||[]).join(' · ')));
+      c.append(im,cb); c.onclick=()=>go('o-'+o.id); wrap.appendChild(c);
+      const rp=el('button','rep','Report'); rp.onclick=async()=>{ if(!rp.dataset.sure){ rp.dataset.sure=1; rp.textContent='Report this ocean?'; return; }
+        try{ await ARC.api.report(o.id,'gallery'); rp.textContent='Reported. Thank you.'; rp.disabled=true; }catch(e){ rp.textContent=e.message; } };
+      wrap.appendChild(rp); G.appendChild(wrap); });
+    galBefore=r.next||null; $('gaMore').hidden=!galBefore;
+  }catch(e){ $('gaErr').textContent=e.message; $('gaErr').hidden=false; } }
+$('gaMore').onclick=loadGallery;
+
+/* ---------- arrival: the ocean assembles itself ---------- */
+let intro=null;
+function startIntro(){ intro={t0:performance.now()+500, caps:[[0,`Reading ${fmt(N)} songs`],[1500,`Charting ${SEAS.length} seas`],[3000,'Sinking niche genres'],[4400,'']]}; uniforms.uIntro.value=0;
+  $('introT').textContent=TITLE; $('intro').hidden=false; $('intro').style.opacity=1; seaL.forEach(L=>L.el.style.opacity=0); }
+function stepIntro(now){ if(!intro) return; const t=now-intro.t0; const k=Math.max(0,Math.min(1,t/4600)); uniforms.uIntro.value=k;
+  let cap=''; for(const [at,c] of intro.caps) if(t>=at) cap=c; $('introC').textContent=cap;
+  seaL.forEach((L,i)=>{ const s_=SEAS.length>1?i/(SEAS.length-1):0; L.el.style.opacity=String(Math.max(0,Math.min(1,k*1.7-s_*.7))); });
+  if(t>5600) $('intro').style.opacity=0;
+  if(t>6400){ $('intro').hidden=true; seaL.forEach(L=>L.el.style.opacity=''); uniforms.uIntro.value=1; intro=null; } }
+
+/* ---------- boot ---------- */
+$('wT').textContent=TITLE;
+if(SRC.kind==='local') $('share').hidden=false;
+if(SRC.kind!=='home'){ try{ localStorage.setItem('ocean-welcomed','1'); }catch(e){} }
+{ let arrive=null; try{ arrive=sessionStorage.getItem('arc-arrive'); sessionStorage.removeItem('arc-arrive'); }catch(e){}
+  if(SRC.kind==='local' && arrive===SRC.rec.id && !reduce) startIntro(); else if(SRC.kind==='local' && arrive===SRC.rec.id) toast('Your ocean is ready. Share it from the top bar when you like.'); }
+if(LOAD_ERR) setTimeout(()=>toast(LOAD_ERR),600);
+if(ROUTE.panel==='make') setTimeout(openMake,300); else if(ROUTE.panel==='gallery') setTimeout(openGallery,300); else if(ROUTE.panel==='mine') setTimeout(openMine,300);
 oceanView(); requestAnimationFrame(frame);
 const ld=$('loading'); ld.style.opacity=0; setTimeout(()=>ld.remove(),700);
 window.__ocean={controls,hitAt,setTod:h=>{todPreset=h;},setWx:i=>{wxPreset=i; if(i>=0) WX=WX_PRESETS[i][0];},scene,floorAt,BND,camera,SEAS,st,goSea,goPocket,focusSong,showPlaylist,oceanView,screenOf:i=>{ const v=new THREE.Vector3(...S.p[i]).project(camera); return [(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight]; }, songsIn:pk=>songsInPocket[pk]};

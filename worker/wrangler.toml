@@ -1,0 +1,17 @@
+name = "sinatras-ocean"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+# The sites allowed to talk to this server (comma-separated)
+ALLOWED_ORIGINS = "https://rlin25.github.io,http://localhost:8123"
+SITE_URL = "https://rlin25.github.io/SinatrasOcean"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "sinatras-ocean"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sinatras-ocean"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
