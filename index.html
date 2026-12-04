@@ -57,6 +57,9 @@ body{background:var(--abyss);color:var(--ink);font-family:"IBM Plex Sans",system
 #crumbs .c{all:unset;white-space:nowrap;color:var(--ink-2);cursor:pointer;overflow:hidden;text-overflow:ellipsis;font-size:13px;border-radius:4px;letter-spacing:.03em}
 #crumbs .c:last-child{color:var(--ink)}
 #crumbs .c:hover{color:var(--ink)}
+#crumbs .c{display:inline-flex;align-items:center;gap:5px}
+#crumbs .c::after{content:"";width:5px;height:5px;border-right:1.3px solid currentColor;border-bottom:1.3px solid currentColor;transform:rotate(45deg);margin-top:-3px;opacity:.6;flex:none}
+#crumbs .c[aria-expanded="true"]{color:var(--ink)}
 #crumbs i{font-style:normal;color:var(--ink-3);opacity:.6;font-size:11px}
 #chip{top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);border-radius:999px;padding:5px 5px 5px 14px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);font-size:12px}
 #chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -172,10 +175,17 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 #crumbs .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #crumbs .t::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-4px 2px 0 0;opacity:.75;flex:none}
 #omenu{top:calc(env(safe-area-inset-top,0px) + 58px);left:max(16px,env(safe-area-inset-left,0px));z-index:18;border-radius:12px;padding:6px;min-width:240px;background:rgba(5,16,27,.96);display:flex;flex-direction:column}
-#omenu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;display:flex;justify-content:space-between;gap:16px;align-items:center}
-#omenu button:hover,#omenu button:focus-visible{background:rgba(127,216,255,.1)}
-#omenu button em{font:400 11px "IBM Plex Mono",monospace;font-style:normal;color:var(--ink-3)}
-#omenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+#cmenu{top:calc(env(safe-area-inset-top,0px) + 58px);z-index:18;border-radius:12px;padding:6px;min-width:250px;max-width:min(340px,calc(100vw - 32px));max-height:min(64vh,520px);overflow-y:auto;background:rgba(5,16,27,.96);display:flex;flex-direction:column}
+#cmenu h5{margin:8px 12px 4px;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+#omenu button,#cmenu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+#omenu button:hover,#omenu button:focus-visible,#cmenu button:hover,#cmenu button:focus-visible{background:rgba(127,216,255,.1)}
+#cmenu button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#cmenu button[aria-current]{color:var(--accent)}
+#cmenu button[aria-current] span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:8px;vertical-align:1px}
+#cmenu button.go{font-weight:600}
+#cmenu .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:0;flex:none}
+#omenu button em,#cmenu button em{font:400 11px "IBM Plex Mono",monospace;font-style:normal;color:var(--ink-3)}
+#omenu hr,#cmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 .modal{inset:0;z-index:17;background:rgba(1,8,16,.62);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .mbox{width:100%;max-width:520px;border-radius:16px;padding:22px 22px 20px;background:rgba(5,16,27,.95);max-height:calc(100vh - 32px);overflow-y:auto;position:relative}
 .mbox.wide{max-width:1000px}
@@ -315,6 +325,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 </div>
 
 <div id="omenu" class="hud panel" role="menu" hidden></div>
+<div id="cmenu" class="hud panel" role="menu" hidden></div>
 <div id="intro" class="hud" hidden aria-hidden="true"><div class="it" id="introT"></div><div class="ic" id="introC"></div></div>
 
 <div id="make" class="hud modal" hidden>
@@ -739,6 +750,87 @@ const WAVE_R=5200; waves.scale.set(WAVE_R*2,WAVE_R*2,1); waveMat.uniforms.uR.val
 const grat=(()=>{ const a=[]; const E=9000; for(let v=-E; v<=E; v+=500){ a.push(OC.x+v,.8,OC.z-E, OC.x+v,.8,OC.z+E, OC.x-E,.8,OC.z+v, OC.x+E,.8,OC.z+v); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
   const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x9fdcff,transparent:true,opacity:.07,depthWrite:false,fog:true})); scene.add(l); return l; })();
+/* ---------- wildlife: gulls in the sky, schools of fish, kelp and coral on the seabed ---------- */
+const lifeRng=(()=>{ let a=1234567; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; })();
+/* gulls: flocks wheel slowly over the ocean; each bird is a flapping "m" drawn in a point sprite */
+const birds=(()=>{ const F=7, pos=[], a1=[], a2=[];
+  for(let f=0;f<F;f++){ const R=900+lifeRng()*2600, alt=380+lifeRng()*700, w=(.025+lifeRng()*.03)*(lifeRng()<.5?-1:1), ph=lifeRng()*6.28, n=5+Math.floor(lifeRng()*6);
+    for(let k=0;k<n;k++){ const side=k%2?1:-1, rank=Math.ceil(k/2); pos.push(OC.x,alt+lifeRng()*30,OC.z);
+      a1.push(R,w,ph,lifeRng()*6.28); a2.push(rank*-34*Math.sign(w)+lifeRng()*8, side*rank*30+lifeRng()*8, 16+lifeRng()*7, .8+lifeRng()*.5); } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('a1',new THREE.Float32BufferAttribute(a1,4)); g.setAttribute('a2',new THREE.Float32BufferAttribute(a2,4));
+  const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{uTime:uniforms.uTime,uMotion:uniforms.uMotion,uPix:uniforms.uPix,uVis:{value:1},uCol:{value:new THREE.Color(.16,.19,.24)}},
+    vertexShader:`attribute vec4 a1, a2; uniform float uTime,uMotion,uPix; varying float vFlap, vAng;
+    vec3 at(float t){ float R=a1.x, w=a1.y, ph=a1.z; float th=w*t+ph; vec3 c=position+vec3(cos(th)*R, sin(t*.21+a1.w)*25., sin(th)*R*.75);
+      vec2 fw=normalize(vec2(-sin(th),cos(th)*.75)*sign(w)); vec2 rt=vec2(fw.y,-fw.x); return c+vec3(fw*a2.x+rt*a2.y,0.).xzy*vec3(1.,0.,1.)+vec3(0.,0.,0.); }
+    void main(){ float t=uTime*uMotion+a1.w*40.; vec3 p=at(t); vec3 q=at(t+1.);
+      vec4 mv=modelViewMatrix*vec4(p,1.); vec4 a=projectionMatrix*mv, b=projectionMatrix*modelViewMatrix*vec4(q,1.); vec2 d=b.xy/b.w-a.xy/a.w; vAng=atan(d.y,d.x);
+      vFlap=sin(uTime*uMotion*a2.w*5.+a1.w*7.)*.5+.5; gl_PointSize=clamp(a2.z*uPix*900./-mv.z,5.*uPix,34.*uPix); gl_Position=a; }`,
+    fragmentShader:`uniform float uVis; uniform vec3 uCol; varying float vFlap, vAng;
+    float seg(vec2 p,vec2 a,vec2 b){ vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.); return length(pa-ba*h); }
+    void main(){ vec2 p=gl_PointCoord-.5; p.y=-p.y; float y1=mix(-.06,.16,vFlap), y2=mix(-.14,.22,vFlap);
+      float d=min(min(seg(p,vec2(0.,-.04),vec2(-.2,y1)),seg(p,vec2(-.2,y1),vec2(-.44,y2))),min(seg(p,vec2(0.,-.04),vec2(.2,y1)),seg(p,vec2(.2,y1),vec2(.44,y2))));
+      float a=smoothstep(.06,.02,d)*uVis; if(a<.02) discard; gl_FragColor=vec4(uCol,a); }` });
+  const pts=new THREE.Points(g,m); pts.frustumCulled=false; pts.renderOrder=-7; scene.add(pts); return pts; })();
+/* fish: schools that loop through the seas; silver, small and faint so the songs stay the focus */
+const fish=(()=>{ const pos=[], a1=[], a2=[];
+  SEAS.forEach((q,si)=>{ const schools=2+Math.round(Math.sqrt(q.c)/12);
+    for(let k=0;k<schools;k++){ const cx=q.x+(lifeRng()-.5)*q.r*1.2, cz=q.z+(lifeRng()-.5)*q.r*1.2, cy=-70-lifeRng()*520, R=60+lifeRng()*q.r*.6, w=(.05+lifeRng()*.06)*(lifeRng()<.5?-1:1), ph=lifeRng()*6.28, n=18+Math.floor(lifeRng()*28), size=2.2+lifeRng()*2.2;
+      for(let j=0;j<n;j++){ pos.push(cx,cy,cz); a1.push(R,w,ph,lifeRng()*6.28); a2.push((lifeRng()-.5)*34,(lifeRng()-.5)*14,(lifeRng()-.5)*34,size*(.75+lifeRng()*.5)); } } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('a1',new THREE.Float32BufferAttribute(a1,4)); g.setAttribute('a2',new THREE.Float32BufferAttribute(a2,4));
+  const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{uTime:uniforms.uTime,uMotion:uniforms.uMotion,uPix:uniforms.uPix,uLight:{value:1},uAbove:{value:0}},
+    vertexShader:`attribute vec4 a1, a2; uniform float uTime,uMotion,uPix; varying float vAng, vFade, vDepth;
+    vec3 at(float t){ float th=a1.y*t+a1.z; vec3 c=position+vec3(cos(th)*a1.x, sin(t*.3+a1.z)*12., sin(th)*a1.x*.7);
+      float r=t*.25+a1.w; vec3 o=vec3(a2.x*cos(r)-a2.z*sin(r), a2.y+sin(t*1.3+a1.w)*2., a2.x*sin(r)+a2.z*cos(r)); return c+o*(1.+.15*sin(t*.7+a1.w)); }
+    void main(){ float t=uTime*uMotion; vec3 p=at(t), q=at(t+.6); vec4 mv=modelViewMatrix*vec4(p,1.);
+      vec4 a=projectionMatrix*mv, b=projectionMatrix*modelViewMatrix*vec4(q,1.); vec2 d=b.xy/b.w-a.xy/a.w; vAng=atan(d.y,d.x);
+      float dist=-mv.z; vFade=1.-smoothstep(500.,1600.,dist); vDepth=p.y; gl_PointSize=clamp(a2.w*uPix*700./dist,1.5,30.*uPix); gl_Position=a; }`,
+    fragmentShader:`uniform float uTime,uMotion,uLight,uAbove; varying float vAng, vFade, vDepth;
+    void main(){ vec2 p=gl_PointCoord-.5; p.y=-p.y; float c=cos(-vAng), s=sin(-vAng); p=vec2(c*p.x-s*p.y, s*p.x+c*p.y);
+      float body=length(vec2((p.x-.04)/.34,p.y/.13)); float tail=step(p.x,-.26)*step(-.46,p.x)*step(abs(p.y),(-.26-p.x)*.8+.02);
+      float a=max(smoothstep(1.,.8,body),tail); if(a<.05) discard;
+      float lit=mix(.35,1.,smoothstep(-650.,-80.,vDepth))*(.35+.65*uLight);
+      vec3 col=mix(vec3(.38,.5,.58),vec3(.78,.86,.9),smoothstep(.2,-.1,p.y))*lit;
+      gl_FragColor=vec4(col,a*.5*vFade*mix(1.,.35,uAbove)); }` });
+  const pts=new THREE.Points(g,m); pts.frustumCulled=false; scene.add(pts); return pts; })();
+/* seabed flora: kelp forests that sway, coral and rocks scattered among them */
+const flora=(()=>{ const grp=new THREE.Group(); scene.add(grp);
+  const spots=[]; SEAS.forEach(q=>{ const n=Math.round(40+q.r*.35); for(let k=0;k<n;k++){ const a=lifeRng()*6.28, r=Math.sqrt(lifeRng())*q.r*1.5; spots.push([q.x+Math.cos(a)*r,q.z+Math.sin(a)*r]); } });
+  for(let k=0;k<260;k++){ const a=lifeRng()*6.28, r=Math.sqrt(lifeRng())*OR*.85; spots.push([OC.x+Math.cos(a)*r,OC.z+Math.sin(a)*r]); }
+  /* kelp: two crossed strips per plant, bending in the current */
+  const strip=new THREE.PlaneGeometry(1,1,1,10); strip.translate(0,.5,0); const s2=strip.clone(); s2.rotateY(Math.PI/2);
+  const kg=new THREE.BufferGeometry(); const mergePos=[...strip.attributes.position.array,...s2.attributes.position.array]; const mergeUv=[...strip.attributes.uv.array,...s2.attributes.uv.array];
+  const i1=[...strip.index.array], off=strip.attributes.position.count; kg.setAttribute('position',new THREE.Float32BufferAttribute(mergePos,3)); kg.setAttribute('uv',new THREE.Float32BufferAttribute(mergeUv,2)); kg.setIndex(i1.concat([...s2.index.array].map(v=>v+off)));
+  const kelpN=Math.min(1400,spots.length*3), kelp=new THREE.InstancedMesh(kg,new THREE.ShaderMaterial({ side:THREE.DoubleSide, fog:true,
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0},uMotion:{value:1},uLight:{value:1}}]),
+    vertexShader:`uniform float uTime,uMotion; varying vec2 vUv; varying float vY;
+#include <fog_pars_vertex>
+    void main(){ vUv=uv; vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); float h=uv.y; float ph=instanceMatrix[3].x*.013+instanceMatrix[3].z*.011;
+      w.x+=sin(uTime*uMotion*.6+ph+h*2.2)*h*h*14.; w.z+=cos(uTime*uMotion*.45+ph*1.3+h*1.7)*h*h*9.; vY=h;
+      vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+    }`,
+    fragmentShader:`uniform float uLight; varying vec2 vUv; varying float vY;
+#include <fog_pars_fragment>
+    void main(){ float edge=abs(vUv.x-.5)*2.; float wid=mix(.95,.55,vY)+.12*sin(vY*30.); if(edge>wid) discard;
+      vec3 c=mix(vec3(.12,.17,.08),vec3(.36,.42,.16),vY)*(.55+.45*(1.-edge))*(.3+.7*uLight)*vec3(.75,.95,1.);
+      gl_FragColor=vec4(c,1.);
+#include <fog_fragment>
+    }` }),kelpN);
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), V=new THREE.Vector3(), Sc=new THREE.Vector3(); let ki=0;
+  for(let k=0;k<kelpN;k++){ const sp=spots[Math.floor(lifeRng()*spots.length)]; const x=sp[0]+(lifeRng()-.5)*60, z=sp[1]+(lifeRng()-.5)*60, y=floorAt(x,z);
+    const h=y>-760?40+lifeRng()*150:18+lifeRng()*50; Q.setFromAxisAngle(V.set(0,1,0),lifeRng()*Math.PI); M.compose(V.set(x,y-2,z),Q,Sc.set(5+lifeRng()*6,h,1)); kelp.setMatrixAt(ki++,M); }
+  kelp.count=ki; kelp.frustumCulled=false; grp.add(kelp);
+  /* coral and rocks: lumpy shapes in muted reef colors, lit from above */
+  const rockG=new THREE.IcosahedronGeometry(1,1); { const pa=rockG.attributes.position; for(let i=0;i<pa.count;i++){ const f=.8+.35*Math.sin(pa.getX(i)*5.1+pa.getZ(i)*3.3)*Math.cos(pa.getY(i)*4.2); pa.setXYZ(i,pa.getX(i)*f,pa.getY(i)*f*.7,pa.getZ(i)*f); } rockG.computeVertexNormals(); }
+  const PAL=['#a05a5a','#b07a4a','#7a5a8a','#4f7a78','#8a8a6a','#5a6470','#6e6258','#b0868a'].map(c=>new THREE.Color(c));
+  const coralN=Math.min(1100,spots.length*2), coral=new THREE.InstancedMesh(rockG,new THREE.MeshLambertMaterial({fog:true}),coralN);
+  for(let k=0;k<coralN;k++){ const sp=spots[Math.floor(lifeRng()*spots.length)]; const x=sp[0]+(lifeRng()-.5)*80, z=sp[1]+(lifeRng()-.5)*80, y=floorAt(x,z); const sz=3+Math.pow(lifeRng(),2)*16;
+    Q.setFromAxisAngle(V.set(0,1,0),lifeRng()*6.28); M.compose(V.set(x,y+sz*.25,z),Q,Sc.set(sz*(.7+lifeRng()*.6),sz*(.6+lifeRng()*.9),sz*(.7+lifeRng()*.6))); coral.setMatrixAt(k,M);
+    coral.setColorAt(k,PAL[Math.floor(lifeRng()*PAL.length)].clone().multiplyScalar(.6+lifeRng()*.5)); }
+  coral.frustumCulled=false; grp.add(coral);
+  const hemi=new THREE.HemisphereLight(0x9fd8ff,0x1a2a30,1.1); scene.add(hemi);
+  kelp.material.uniforms.uTime=uniforms.uTime; kelp.material.uniforms.uMotion=uniforms.uMotion; kelp.material.uniforms.uLight=floorMat.uniforms.uLight;
+  return {grp,hemi}; })();
 /* dusk sky with stars */
 const skyU={uSun:{value:new THREE.Vector3(0,.1,-1)}, uDay:{value:0}, uDusk:{value:1}, uMoon:{value:new THREE.Vector3(0,.4,1)}, uMoonLit:{value:.5}, uFogC:{value:new THREE.Color()}, uWx:{value:0}};
 const skyMesh0=null;
@@ -971,8 +1063,37 @@ function refresh(){
   $('hint').style.opacity = st.level==='ocean' && !taught ? 1 : 0;
 }
 function crumbs(){ const c=$('crumbs'); c.replaceChildren(); const t=document.createElement('button'); t.className='t'; t.id='otitle'; t.appendChild(el('span',null,TITLE)); t.setAttribute('aria-haspopup','menu'); t.setAttribute('aria-expanded',String(!$('omenu').hidden)); t.title='Switch oceans'; t.onclick=e=>{ e.stopPropagation(); toggleMenu(); }; c.appendChild(t);
-  const add=(txt,fn)=>{ if(c.children.length>1){ const i=document.createElement('i'); i.textContent='›'; c.appendChild(i); } const s=document.createElement('button'); s.className='c'; s.textContent=txt; s.onclick=fn; c.appendChild(s); };
-  add('Ocean',oceanView); if(st.sea>=0) add(SEAS[st.sea].n,()=>goSea(st.sea)); if(st.pocket>=0) pocketPath(st.pocket).forEach(pi=>add(P[pi].n.split(' / ')[0],()=>goPocket(pi))); }
+  const add=(txt,level)=>{ if(c.children.length>1){ const i=document.createElement('i'); i.textContent='›'; i.setAttribute('aria-hidden','true'); c.appendChild(i); }
+    const s=document.createElement('button'); s.className='c'; s.textContent=txt; s.setAttribute('aria-haspopup','menu'); s.setAttribute('aria-expanded','false'); s.title='Neighbours and subgenres';
+    s.onclick=e=>{ e.stopPropagation(); crumbMenu(s,level); }; c.appendChild(s); };
+  add('Ocean',{kind:'ocean'}); if(st.sea>=0) add(SEAS[st.sea].n,{kind:'sea',s:st.sea}); if(st.pocket>=0) pocketPath(st.pocket).forEach(pi=>add(P[pi].n.split(' / ')[0],{kind:'pocket',pi})); }
+/* each step of the path opens a menu: go there, its subgenres, and its neighbours at the same level */
+let cmenuFor=null;
+function closeCrumbMenu(){ $('cmenu').hidden=true; if(cmenuFor){ cmenuFor.setAttribute('aria-expanded','false'); } cmenuFor=null; }
+function crumbMenu(btn,level){ if(cmenuFor===btn){ closeCrumbMenu(); return; } closeCrumbMenu(); closeMenu();
+  const m=$('cmenu'); m.replaceChildren(); const pname=pi=>P[pi].n.split(' / ')[0]; const pc=pi=>P[pi].c;
+  const onPath=new Set(st.pocket>=0?pocketPath(st.pocket):[]);
+  const item=(label,count,fn,{cur=false,go=false,tint=null}={})=>{ const b=document.createElement('button'); b.setAttribute('role','menuitem'); if(go) b.className='go';
+    const sp=el('span',null,label); if(tint){ const d=el('i','sw'); d.style.background=tint; sp.prepend(d); } b.append(sp); if(count!=null) b.append(el('em',null,fmt(count)));
+    if(cur) b.setAttribute('aria-current','true'); b.onclick=()=>{ closeCrumbMenu(); fn(); }; m.appendChild(b); };
+  const head=t=>{ m.appendChild(el('h5',null,t)); };
+  const bySize=(a,f)=>a.slice().sort((x,y)=>f(y)-f(x));
+  const seaList=(skip)=>bySize(SEAS.map((_,i)=>i).filter(i=>i!==skip),i=>SEAS[i].c).forEach(i=>item(SEAS[i].n,SEAS[i].c,()=>goSea(i),{cur:i===st.sea,tint:SEAS[i].tint}));
+  const pocketList=(ids)=>bySize(ids,pc).forEach(pi=>item(pname(pi),pc(pi),()=>goPocket(pi),{cur:onPath.has(pi)}));
+  const roots=s=>P.map((_,i)=>i).filter(i=>P[i].s===s&&P[i].p<0);
+  if(level.kind==='ocean'){ item('The full ocean',N,oceanView,{go:true}); m.appendChild(document.createElement('hr')); head('Seas'); seaList(-1); }
+  else if(level.kind==='sea'){ const s_=level.s; item('Go to '+SEAS[s_].n,SEAS[s_].c,()=>goSea(s_),{go:true});
+    const r=roots(s_); if(r.length){ m.appendChild(document.createElement('hr')); head('Genres in '+SEAS[s_].n); pocketList(r); }
+    m.appendChild(document.createElement('hr')); head('Neighbouring seas'); seaList(s_); }
+  else { const pi=level.pi, p=P[pi]; item('Go to '+pname(pi),pc(pi),()=>goPocket(pi),{go:true});
+    const kids=kidsOf[pi]; if(kids.length){ m.appendChild(document.createElement('hr')); head('Subgenres'); pocketList(kids); }
+    const sib=(p.p>=0?kidsOf[p.p]:roots(p.s)).filter(i=>i!==pi); if(sib.length){ m.appendChild(document.createElement('hr')); head(p.p>=0?'Alongside it in '+pname(p.p):'Alongside it in '+SEAS[p.s].n); pocketList(sib); } }
+  const r=btn.getBoundingClientRect(); m.hidden=false; const w=m.offsetWidth; m.style.left=Math.max(16,Math.min(innerWidth-w-16,r.left-6))+'px';
+  btn.setAttribute('aria-expanded','true'); cmenuFor=btn; setTimeout(()=>{ const f=m.querySelector('button'); f&&f.focus(); },20); }
+addEventListener('click',e=>{ if(!$('cmenu').hidden && !e.target.closest('#cmenu') && e.target!==cmenuFor) closeCrumbMenu(); });
+$('cmenu').addEventListener('keydown',e=>{ const bs=[...$('cmenu').querySelectorAll('button')]; const i=bs.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){ e.preventDefault(); bs[(i+1)%bs.length].focus(); } else if(e.key==='ArrowUp'){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); }
+  else if(e.key==='Home'){ e.preventDefault(); bs[0].focus(); } else if(e.key==='End'){ e.preventDefault(); bs[bs.length-1].focus(); } });
 const v3=new THREE.Vector3();
 const boxes=[];
 function placeLabels(){ const w=innerWidth,h=innerHeight; boxes.length=0;
@@ -1254,6 +1375,9 @@ function frame(now){
   if(y>0){ fc.copy(skyFog); fog.density=0.00006+0.00003*WX; } else { const dm=-y; if(dm<200) fc.copy(fogSurf).lerp(fogMid,dm/200); else fc.copy(fogMid).lerp(fogDeep,Math.min(1,(dm-200)/350)); fog.density= st.level==='pocket'?0.0010:0.00062; }
   fog.color.copy(fc); renderer.setClearColor(fc);
   hazes.forEach((h,i)=>{ const d=camera.position.distanceTo(h.position); h.material.opacity = (i===st.sea?0.02:0.05) + 0.16*Math.min(1,Math.max(0,(d-500)/1400)); });
+  birds.visible=y>0; birds.material.uniforms.uVis.value=Math.min(1,DAY+DUSK*.8)*(1-.5*WX);
+  fish.material.uniforms.uLight.value=floorMat.uniforms.uLight.value; fish.material.uniforms.uAbove.value=y>0?1:0;
+  flora.hemi.intensity=.25+1.0*floorMat.uniforms.uLight.value;
   const above=y>0; const cp0=camera.position; contours.forEach(l=>{ l.visible=above; }); grat.visible=above; surf.visible=above; sky.visible=above; stars.visible=above; moon.visible=above; clouds.visible=above;
   waves.position.set(Math.round(cp0.x/WAVE_STEP)*WAVE_STEP,0,Math.round(cp0.z/WAVE_STEP)*WAVE_STEP); waveMat.uniforms.uC.value.set(waves.position.x,waves.position.z); waveMat.uniforms.uBelow.value=above?0:1; floorMat.uniforms.uAbove.value=above?1:0;
   const dt=Math.min(.05,(now-(frame.last||now))/1000); frame.last=now; stepSnow(dt); stepKeys(dt); stepZoom(dt); stepIntro(now);
@@ -1270,12 +1394,12 @@ camera.position.set(0,2600,3600); controls.target.set(0,-150,0);
 
 /* ================= your own oceans, sharing, gallery ================= */
 const MODALS=['make','mine','sharebox','gallery'];
-function anyModal(){ return MODALS.some(id=>!$(id).hidden) || !$('omenu').hidden; }
+function anyModal(){ return MODALS.some(id=>!$(id).hidden) || !$('omenu').hidden || !$('cmenu').hidden; }
 let lastFocus=null;
 function openModal(id){ closeMenu(); MODALS.forEach(m=>{ if(m!==id) $(m).hidden=true; }); lastFocus=document.activeElement; $(id).hidden=false; keys.clear(); hideTip();
   setTimeout(()=>{ const f=$(id).querySelector('input:not([hidden]):not([type=checkbox]),.btn.primary,.btn'); f&&f.focus(); },40); }
 function closeModal(id){ $(id).hidden=true; if(lastFocus&&document.contains(lastFocus)) lastFocus.focus(); }
-function closeTop(){ if(!$('omenu').hidden){ closeMenu(); $('otitle')&&$('otitle').focus(); return true; } for(const m of MODALS) if(!$(m).hidden){ closeModal(m); return true; } return false; }
+function closeTop(){ if(!$('cmenu').hidden){ const b=cmenuFor; closeCrumbMenu(); b&&document.contains(b)&&b.focus(); return true; } if(!$('omenu').hidden){ closeMenu(); $('otitle')&&$('otitle').focus(); return true; } for(const m of MODALS) if(!$(m).hidden){ closeModal(m); return true; } return false; }
 MODALS.forEach(id=>{ $(id).addEventListener('click',e=>{ if(e.target.id===id||e.target.closest('[data-close]')) closeModal(id); }); });
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{ const i=$(b.dataset.copy); i.select();
   try{ navigator.clipboard.writeText(i.value).then(()=>{ b.textContent='Copied'; setTimeout(()=>b.textContent='Copy',1600); },()=>{}); }catch(e){} }));
@@ -1287,7 +1411,7 @@ function fullSiteNote(box,what){ if(ARC.onFullSite&&!ARC.API){ box.replaceChildr
   const a=el('a','btn primary','Open the full site'); a.href=ARC.FULL_SITE; a.target='_blank'; a.rel='noopener'; const c=el('div','cta'); c.appendChild(a); box.appendChild(c); }
 
 /* ---------- the ocean menu ---------- */
-async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } const m=$('omenu'); m.replaceChildren(); const mine=await ARC.store.list();
+async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } closeCrumbMenu(); const m=$('omenu'); m.replaceChildren(); const mine=await ARC.store.list();
   const item=(label,em,fn)=>{ const b=document.createElement('button'); b.setAttribute('role','menuitem'); b.append(el('span',null,label)); if(em) b.append(el('em',null,em)); b.onclick=()=>{ closeMenu(); fn(); }; m.appendChild(b); return b; };
   item('Sinatra’s Ocean', IS_HOME?'here':'', ()=>{ if(!IS_HOME) go(''); });
   item('Your Oceans', mine.length?String(mine.length):'', openMine);
