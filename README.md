@@ -12,7 +12,7 @@ A navigable 3D map of 7,124 liked songs on Spotify, drawn as an ocean.
 - **Each waveform is a song.** Its shape is generated from the song's energy, tempo, danceability, acousticness, speechiness and loudness. It is a fingerprint of those measurements, not the literal audio waveform.
 - **Hollow bars** mean Spotify listed no genre, so the genre was inferred from the same artist's other songs, the artist's usual genre, or the song's sound.
 
-The ocean has real bounds: a seabed just below the deepest songs, shaped by the data (each sea sits in a trench as deep as its genres nest), shelves rising to the surface at the edges, and a chart border framing it all under a dusk sky.
+Below the songs lies a seabed shaped by the data: each sea sits in a trench as deep as its genres nest, and beyond the seas the floor falls away into an abyssal plain. Above, the water runs out to an open horizon under a dusk sky.
 
 Seas are laid out by how much they share, so switching between distant genres is a longer voyage, passing through the crossover songs that bridge them.
 
