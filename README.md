@@ -48,6 +48,7 @@ The claude.ai preview of this page can build oceans but can't reach the gallery,
 | `0` | Sky back to the current time |
 | `;` | Weather: clear, fair, cloudy, overcast, then drifting |
 | `M` | Motion on / off |
+| `C` | Clean view: hide the fish, gulls, kelp, coral, drifting specks and light shafts |
 | `?` | Shortcut list |
 
 ## Files

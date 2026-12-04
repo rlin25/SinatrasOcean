@@ -332,6 +332,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
       <div><span><kbd>Space</kbd></span><em>Expand · minimize the card</em></div>
       <h4>View</h4>
       <div><span><kbd>M</kbd></span><em>Motion on · off</em></div>
+      <div><span><kbd>C</kbd></span><em>Clean view: only the data</em></div>
       <div><span><kbd>,</kbd> <kbd>.</kbd></span><em>Time of day back · forward an hour</em></div>
       <div><span><kbd>0</kbd></span><em>Back to the real time</em></div>
       <div><span><kbd>;</kbd></span><em>Weather: clear · fair · cloudy · overcast · drifting</em></div>
@@ -450,6 +451,7 @@ document.title = IS_HOME ? 'Sinatra’s Ocean' : TITLE + ' · Sinatra’s Ocean'
   document.getElementById('scene').setAttribute('aria-label',`3D ocean of ${fmt(N)} songs. Seas are genres, depth is calm, color is mood. Use the labels, search or keyboard shortcuts to explore.`); }
 const $ = id => document.getElementById(id);
 let reduce = false; try{ const m=localStorage.getItem('ocean-motion'); if(m) reduce = m==='off'; }catch(e){}
+let CLEAN = false; try{ CLEAN = localStorage.getItem('ocean-clean')==='on'; }catch(e){}
 
 /* ---------- derived ---------- */
 const sOf = i => P[S.pk[i]].s;
@@ -612,7 +614,7 @@ const contours=(()=>{ const segs=[], cols=[], us=[];
   const m=new THREE.Mesh(ribbonGeo(segs,cols,us),contourMat); m.frustumCulled=false; m.renderOrder=5; scene.add(m); return [m]; })();
 /* chart graticule on the surface */
 /* marine snow */
-const SNOW=1400, snowPos=new Float32Array(SNOW*3), snowSeed=new Float32Array(SNOW);
+const SNOW=520, snowPos=new Float32Array(SNOW*3), snowSeed=new Float32Array(SNOW);
 for(let k=0;k<SNOW;k++){ snowPos[k*3]=(Math.random()-.5)*700; snowPos[k*3+1]=(Math.random()-.5)*700; snowPos[k*3+2]=(Math.random()-.5)*700; snowSeed[k]=Math.random(); }
 const snowG=new THREE.BufferGeometry(); snowG.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
 const snowM=new THREE.PointsMaterial({color:0xcfeeff,size:1.6,sizeAttenuation:false,transparent:true,opacity:.35,depthWrite:false});
@@ -622,7 +624,7 @@ function stepSnow(dt){ const c=camera.position; const box=700;
     y-= (4+snowSeed[k]*6)*dt*(reduce?0:1); x+=Math.sin(snowSeed[k]*40+performance.now()/4000)*dt*1.5*(reduce?0:1);
     x=((x-c.x+box*1.5)%box+box)%box-box/2+c.x; y=((y-c.y+box*1.5)%box+box)%box-box/2+c.y; z=((z-c.z+box*1.5)%box+box)%box-box/2+c.z;
     snowPos[k*3]=x; snowPos[k*3+1]=Math.min(y,-1); snowPos[k*3+2]=z; }
-  snowG.attributes.position.needsUpdate=true; snowM.opacity = c.y>0?0:.35; }
+  snowG.attributes.position.needsUpdate=true; snowM.opacity = c.y>0||CLEAN?0:(st.level==='pocket'?.12:.22); }
 /* genre rims: rebuilt for whatever level you are on */
 let rimMesh=null;
 function setRims(list){ if(rimMesh){ scene.remove(rimMesh); rimMesh.geometry.dispose(); rimMesh=null; } if(!list.length) return;
@@ -794,20 +796,20 @@ const fish=(()=>{ const pos=[], a1=[], a2=[];
     for(let k=0;k<schools;k++){ const cx=q.x+(lifeRng()-.5)*q.r*1.2, cz=q.z+(lifeRng()-.5)*q.r*1.2, cy=-70-lifeRng()*520, R=60+lifeRng()*q.r*.6, w=(.05+lifeRng()*.06)*(lifeRng()<.5?-1:1), ph=lifeRng()*6.28, n=18+Math.floor(lifeRng()*28), size=2.2+lifeRng()*2.2;
       for(let j=0;j<n;j++){ pos.push(cx,cy,cz); a1.push(R,w,ph,lifeRng()*6.28); a2.push((lifeRng()-.5)*34,(lifeRng()-.5)*14,(lifeRng()-.5)*34,size*(.75+lifeRng()*.5)); } } });
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('a1',new THREE.Float32BufferAttribute(a1,4)); g.setAttribute('a2',new THREE.Float32BufferAttribute(a2,4));
-  const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{uTime:uniforms.uTime,uMotion:uniforms.uMotion,uPix:uniforms.uPix,uLight:{value:1},uAbove:{value:0}},
+  const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{uTime:uniforms.uTime,uMotion:uniforms.uMotion,uPix:uniforms.uPix,uLight:{value:1},uAbove:{value:0},uVis:{value:1}},
     vertexShader:`attribute vec4 a1, a2; uniform float uTime,uMotion,uPix; varying float vAng, vFade, vDepth;
     vec3 at(float t){ float th=a1.y*t+a1.z; vec3 c=position+vec3(cos(th)*a1.x, sin(t*.3+a1.z)*12., sin(th)*a1.x*.7);
       float r=t*.25+a1.w; vec3 o=vec3(a2.x*cos(r)-a2.z*sin(r), a2.y+sin(t*1.3+a1.w)*2., a2.x*sin(r)+a2.z*cos(r)); return c+o*(1.+.15*sin(t*.7+a1.w)); }
     void main(){ float t=uTime*uMotion; vec3 p=at(t), q=at(t+.6); vec4 mv=modelViewMatrix*vec4(p,1.);
       vec4 a=projectionMatrix*mv, b=projectionMatrix*modelViewMatrix*vec4(q,1.); vec2 d=b.xy/b.w-a.xy/a.w; vAng=atan(d.y,d.x);
       float dist=-mv.z; vFade=1.-smoothstep(500.,1600.,dist); vDepth=p.y; gl_PointSize=clamp(a2.w*uPix*700./dist,1.5,30.*uPix); gl_Position=a; }`,
-    fragmentShader:`uniform float uTime,uMotion,uLight,uAbove; varying float vAng, vFade, vDepth;
+    fragmentShader:`uniform float uTime,uMotion,uLight,uAbove,uVis; varying float vAng, vFade, vDepth;
     void main(){ vec2 p=gl_PointCoord-.5; p.y=-p.y; float c=cos(-vAng), s=sin(-vAng); p=vec2(c*p.x-s*p.y, s*p.x+c*p.y);
       float body=length(vec2((p.x-.04)/.34,p.y/.13)); float tail=step(p.x,-.26)*step(-.46,p.x)*step(abs(p.y),(-.26-p.x)*.8+.02);
       float a=max(smoothstep(1.,.8,body),tail); if(a<.05) discard;
       float lit=mix(.35,1.,smoothstep(-650.,-80.,vDepth))*(.35+.65*uLight);
       vec3 col=mix(vec3(.38,.5,.58),vec3(.78,.86,.9),smoothstep(.2,-.1,p.y))*lit;
-      gl_FragColor=vec4(col,a*.5*vFade*mix(1.,.35,uAbove)); }` });
+      if(uVis<.01) discard; gl_FragColor=vec4(col,a*.5*vFade*mix(1.,.35,uAbove)*uVis); }` });
   const pts=new THREE.Points(g,m); pts.frustumCulled=false; scene.add(pts); return pts; })();
 /* seabed flora: kelp forests that sway, coral and rocks scattered among them */
 const flora=(()=>{ const grp=new THREE.Group(); scene.add(grp);
@@ -1368,6 +1370,7 @@ addEventListener('keydown',e=>{
   else if(k==='r'||k==='R'||k==='Backspace'){ e.preventDefault(); up(); }
   else if(k==='['){ seaStep(-1); } else if(k===']'){ seaStep(1); }
   else if(k==='m'||k==='M'){ $('motion').click(); }
+  else if(k==='c'||k==='C'){ toggleClean(); }
   else if(k===','||k==='.'){ if(todPreset!=null){ todOffset=todPreset-nowHours(); todPreset=null; presetIdx=-1; } todOffset+= k===','?-1:1; }
   else if(k==='0'){ todOffset=0; todPreset=null; presetIdx=-1; }
   else if(k===';'){ cycleWx(); }
@@ -1400,16 +1403,18 @@ function frame(now){
   if(y>0){ fc.copy(skyFog); fog.density=0.00006+0.00003*WX; } else { const dm=-y; if(dm<200) fc.copy(fogSurf).lerp(fogMid,dm/200); else fc.copy(fogMid).lerp(fogDeep,Math.min(1,(dm-200)/350)); fog.density= st.level==='pocket'?0.0010:0.00062; }
   fog.color.copy(fc); renderer.setClearColor(fc);
   hazes.forEach((h,i)=>{ const d=camera.position.distanceTo(h.position); h.material.opacity = (i===st.sea?0.02:0.05) + 0.16*Math.min(1,Math.max(0,(d-500)/1400)); });
-  birds.visible=y>0; birds.material.uniforms.uVis.value=Math.min(1,DAY+DUSK*.8)*(1-.5*WX);
+  /* decoration gets quieter the closer you are to the songs; clean view turns it off */
+  { const tv = CLEAN||st.level==='pocket' ? 0 : st.level==='sea' ? .55 : 1; const fu=fish.material.uniforms.uVis; fu.value+=(tv-fu.value)*.08; fish.visible=fu.value>.01; }
+  birds.visible=y>0&&!CLEAN; flora.grp.visible=!CLEAN; birds.material.uniforms.uVis.value=Math.min(1,DAY+DUSK*.8)*(1-.5*WX);
   fish.material.uniforms.uLight.value=floorMat.uniforms.uLight.value; fish.material.uniforms.uAbove.value=y>0?1:0;
   flora.hemi.intensity=.25+1.0*floorMat.uniforms.uLight.value;
   const above=y>0; const cp0=camera.position; contours.forEach(l=>{ l.visible=above; }); grat.visible=above; surf.visible=above; sky.visible=above; stars.visible=above; moon.visible=above; clouds.visible=above;
   waves.position.set(Math.round(cp0.x/WAVE_STEP)*WAVE_STEP,0,Math.round(cp0.z/WAVE_STEP)*WAVE_STEP); waveMat.uniforms.uC.value.set(waves.position.x,waves.position.z); waveMat.uniforms.uBelow.value=above?0:1; floorMat.uniforms.uAbove.value=above?1:0;
   const dt=Math.min(.05,(now-(frame.last||now))/1000); frame.last=now; stepSnow(dt); stepKeys(dt); stepZoom(dt); stepIntro(now);
-  const cp=camera.position; const sunk=Math.max(0,-cp.y); const shaftOp = above?0:Math.max(0,1-sunk/650)*Math.max(LIGHT*(.4+.6*Math.min(1,Math.max(0,EL*2))), (1-DAY)*MOONLIT*.35*(1-.7*WX));
+  const cp=camera.position; const sunk=Math.max(0,-cp.y); const shaftOp = above||CLEAN?0:Math.pow(Math.max(0,1-sunk/420),1.6)*(st.level==='pocket'?.55:1)*Math.max(LIGHT*(.4+.6*Math.min(1,Math.max(0,EL*2))), (1-DAY)*MOONLIT*.35*(1-.7*WX));
   shafts.children.forEach(pl=>{ const u=pl.userData; pl.position.set(cp.x+u.ox, -u.h/2+2, cp.z+u.oz); pl.rotation.y=Math.atan2(cp.x-pl.position.x, cp.z-pl.position.z);
     pl.material.opacity = shaftOp*u.base*(0.75+0.25*Math.sin(now/1000*.35*(reduce?0:1)+u.ph)); });
-  thermo.forEach(pl=>{ pl.position.x=cp.x; pl.position.z=cp.z; const d=Math.abs(cp.y-pl.position.y); pl.material.opacity = above?0:(.035+.09*Math.max(0,1-d/260)); });
+  thermo.forEach(pl=>{ pl.position.x=cp.x; pl.position.z=cp.z; const d=Math.abs(cp.y-pl.position.y); pl.material.opacity = above||CLEAN?0:(.035+.09*Math.max(0,1-d/260)); });
   const depthM=Math.max(0,-y); const pct=Math.min(100,depthM/RULER_MAX*100);
   rMk.style.top=pct+'%'; rRd.style.top=pct+'%'; rRd.textContent = Math.round(depthM)+' m'; ruler.style.opacity = above ? 0 : 1; rHit.style.pointerEvents = above ? 'none' : 'auto';
   if(hoverCand>=0 && hoverCand!==tipSong && now-hoverT>100 && !flight) showTip(hoverCand,null);
@@ -1435,6 +1440,8 @@ function fullSiteNote(box,what){ if(ARC.onFullSite&&!ARC.API){ box.replaceChildr
   box.replaceChildren(el('p','lede',`${what} live on the full site, because pages on claude.ai can’t reach the gallery.`));
   const a=el('a','btn primary','Open the full site'); a.href=ARC.FULL_SITE; a.target='_blank'; a.rel='noopener'; const c=el('div','cta'); c.appendChild(a); box.appendChild(c); }
 
+/* ---------- clean view: hide everything that isn't data (fish, gulls, kelp, coral, snow, light shafts) ---------- */
+function toggleClean(){ CLEAN=!CLEAN; try{ localStorage.setItem('ocean-clean',CLEAN?'on':'off'); }catch(e){} toast(CLEAN?'Clean view · only the data':'Clean view off'); }
 /* ---------- the ocean menu ---------- */
 async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } closeCrumbMenu(); const m=$('omenu'); m.replaceChildren(); const mine=await ARC.store.list();
   const item=(label,em,fn)=>{ const b=document.createElement('button'); b.setAttribute('role','menuitem'); b.append(el('span',null,label)); if(em) b.append(el('em',null,em)); b.onclick=()=>{ closeMenu(); fn(); }; m.appendChild(b); return b; };
@@ -1443,7 +1450,9 @@ async function toggleMenu(){ if(!$('omenu').hidden){ closeMenu(); return; } clos
   item('Gallery', '', openGallery);
   m.appendChild(document.createElement('hr'));
   item('Make Your Own', '', openMake);
-  if(narrow()){ m.appendChild(document.createElement('hr')); item('How to read the ocean','',showWelcome); item('Motion', reduce?'off':'on', ()=>$('motion').click()); }
+  m.appendChild(document.createElement('hr'));
+  item('Clean view', CLEAN?'on':'off', toggleClean);
+  if(narrow()){ item('How to read the ocean','',showWelcome); item('Motion', reduce?'off':'on', ()=>$('motion').click()); }
   m.hidden=false; syncBack(); $('otitle')&&$('otitle').setAttribute('aria-expanded','true'); setTimeout(()=>m.querySelector('button').focus(),20); }
 function closeMenu(){ $('omenu').hidden=true; syncBack(); $('otitle')&&$('otitle').setAttribute('aria-expanded','false'); }
 addEventListener('click',e=>{ if(!$('omenu').hidden && !e.target.closest('#omenu') && !e.target.closest('#otitle')) closeMenu(); });
