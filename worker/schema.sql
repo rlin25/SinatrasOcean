@@ -15,3 +15,4 @@ CREATE TABLE IF NOT EXISTS oceans (
 CREATE INDEX IF NOT EXISTS oceans_gallery ON oceans (listed, hidden, updated);
 CREATE TABLE IF NOT EXISTS uploads (ip_hash TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS uploads_ip ON uploads (ip_hash, ts);
+CREATE TABLE IF NOT EXISTS reports (ocean_id TEXT NOT NULL, ip_hash TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (ocean_id, ip_hash));

@@ -48,7 +48,7 @@ Commit and push. GitHub Pages picks it up within a minute.
 
 ## Moderation
 
-Open `https://sinatras-ocean.<your-subdomain>.workers.dev/admin` and sign in with your ADMIN_TOKEN to see every shared ocean, reported ones first, with Hide, Show and Delete buttons. An ocean reported 3 times hides itself until you show it again.
+Open `https://sinatras-ocean.<your-subdomain>.workers.dev/admin` and sign in with your ADMIN_TOKEN to see every shared ocean, reported ones first, with Hide, Show and Delete buttons. An ocean reported by 3 different people hides itself until you show it again; each person's reports count once.
 
 ## Limits built into the server
 

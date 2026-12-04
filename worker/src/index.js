@@ -24,6 +24,9 @@ function cors(req, env) {
 const json = (body, status, ch) => new Response(JSON.stringify(body), { status: status || 200, headers: { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', ...ch } });
 const fail = (msg, status, ch) => json({ error: msg }, status, ch);
 
+/* a salted hash of the caller's address: enough to tell callers apart, without storing the address */
+const callerHash = (req, env) => sha((req.headers.get('CF-Connecting-IP') || 'unknown') + (env.SALT || 'sinatras-ocean'));
+
 async function owner(req, env, id) {
   const m = (req.headers.get('Authorization') || '').match(/^Bearer (.+)$/); if (!m) return null;
   const row = await env.DB.prepare('SELECT * FROM oceans WHERE id=?').bind(id).first();
@@ -72,7 +75,7 @@ async function handleApi(req, env, url, ch) {
   }
 
   if (p === '/api/oceans' && req.method === 'POST') {
-    const ip = req.headers.get('CF-Connecting-IP') || 'unknown'; const ipHash = await sha(ip + (env.SALT || 'sinatras-ocean'));
+    const ipHash = await callerHash(req, env);
     const hourAgo = Date.now() - 3600e3;
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM uploads WHERE ip_hash=? AND ts>?').bind(ipHash, hourAgo).first();
     if (recent && recent.n >= UPLOADS_PER_HOUR) return fail('Too many shares from here in the last hour. Try again later.', 429, ch);
@@ -103,8 +106,15 @@ async function handleApi(req, env, url, ch) {
       return json({ id: row.id, title: row.title, name: row.name, listed: !!row.listed, songs: row.songs, seas: row.seas, updated: row.updated }, 200, ch);
     }
     if (req.method === 'POST' && sub === 'report') {
-      const r = await env.DB.prepare('UPDATE oceans SET reports=reports+1, hidden=CASE WHEN reports+1>=? THEN 1 ELSE hidden END WHERE id=? AND hidden=0').bind(REPORTS_TO_HIDE, id).run();
-      return r.meta.changes ? json({ ok: true }, 200, ch) : fail('That ocean isn’t available.', 404, ch);
+      /* one report per caller per ocean, so one person can't hide an ocean on their own */
+      const live = await env.DB.prepare('SELECT hidden FROM oceans WHERE id=?').bind(id).first();
+      if (!live || live.hidden) return fail('That ocean isn’t available.', 404, ch);
+      const ins = await env.DB.prepare('INSERT OR IGNORE INTO reports (ocean_id,ip_hash,ts) VALUES (?,?,?)').bind(id, await callerHash(req, env), Date.now()).run();
+      if (ins.meta.changes) {
+        const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE ocean_id=?').bind(id).first();
+        await env.DB.prepare('UPDATE oceans SET reports=?, hidden=CASE WHEN ?>=? THEN 1 ELSE hidden END WHERE id=?').bind(c.n, c.n, REPORTS_TO_HIDE, id).run();
+      }
+      return json({ ok: true }, 200, ch);
     }
     if (sub) return fail('Not found.', 404, ch);
     if (req.method === 'PUT') {
@@ -119,7 +129,7 @@ async function handleApi(req, env, url, ch) {
     if (req.method === 'DELETE') {
       const row = await owner(req, env, id); if (!row) return fail('That edit key doesn’t match this ocean.', 403, ch);
       await env.BUCKET.delete([`o/${id}.json.gz`, `t/${id}`]);
-      await env.DB.prepare('DELETE FROM oceans WHERE id=?').bind(id).run();
+      await env.DB.batch([env.DB.prepare('DELETE FROM oceans WHERE id=?').bind(id), env.DB.prepare('DELETE FROM reports WHERE ocean_id=?').bind(id)]);
       return json({ ok: true }, 200, ch);
     }
   }
@@ -142,15 +152,15 @@ async function handleAdmin(req, env, url) {
   const id = String(fd.get('id') || ''), act = String(fd.get('act') || '');
   if (/^[a-z0-9]{4,16}$/.test(id)) {
     if (act === 'hide') await env.DB.prepare('UPDATE oceans SET hidden=1 WHERE id=?').bind(id).run();
-    if (act === 'show') await env.DB.prepare('UPDATE oceans SET hidden=0, reports=0 WHERE id=?').bind(id).run();
-    if (act === 'delete') { await env.BUCKET.delete([`o/${id}.json.gz`, `t/${id}`]); await env.DB.prepare('DELETE FROM oceans WHERE id=?').bind(id).run(); }
+    if (act === 'show') await env.DB.batch([env.DB.prepare('UPDATE oceans SET hidden=0, reports=0 WHERE id=?').bind(id), env.DB.prepare('DELETE FROM reports WHERE ocean_id=?').bind(id)]);
+    if (act === 'delete') { await env.BUCKET.delete([`o/${id}.json.gz`, `t/${id}`]); await env.DB.batch([env.DB.prepare('DELETE FROM oceans WHERE id=?').bind(id), env.DB.prepare('DELETE FROM reports WHERE ocean_id=?').bind(id)]); }
   }
   const r = await env.DB.prepare('SELECT id,title,name,listed,hidden,reports,songs,created,updated FROM oceans ORDER BY reports DESC, updated DESC LIMIT 500').all();
   const site = (env.SITE_URL || '').replace(/\/$/, ''); const tk = esc(token);
   const rows = r.results.map(o => `<tr class="${o.hidden ? 'h' : ''}"><td><a href="${esc(site)}/#o-${esc(o.id)}" target="_blank" rel="noopener">${esc(o.title)}</a><br><small>${esc(o.name || '—')} · ${o.songs} songs · ${new Date(o.updated).toISOString().slice(0, 10)}</small></td>
     <td>${o.listed ? 'gallery' : 'link only'}</td><td>${o.reports || ''}</td><td>${o.hidden ? 'hidden' : 'live'}</td>
     <td><form method="post" action="/admin"><input type="hidden" name="token" value="${tk}"><input type="hidden" name="id" value="${esc(o.id)}">${o.hidden ? '<button name="act" value="show">Show</button>' : '<button name="act" value="hide">Hide</button>'} <button name="act" value="delete" onclick="return this.dataset.ok||(this.dataset.ok=1,this.textContent='Really delete?',false)">Delete</button></form></td></tr>`).join('');
-  return adminPage(`<h1>Sinatra’s Ocean admin</h1><p>${r.results.length} oceans. Reported ones first. Oceans reported ${REPORTS_TO_HIDE} times hide themselves until you show them again.</p>
+  return adminPage(`<h1>Sinatra’s Ocean admin</h1><p>${r.results.length} oceans. Reported ones first. An ocean reported by ${REPORTS_TO_HIDE} different people hides itself until you show it again.</p>
 <form method="post" action="/admin"><input type="hidden" name="token" value="${tk}"><button>Refresh</button></form>
 <div style="overflow-x:auto"><table><tr><th>Ocean</th><th>Visibility</th><th>Reports</th><th>Status</th><th></th></tr>${rows}</table></div>`);
 }
