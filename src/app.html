@@ -1403,6 +1403,11 @@ if(SRC.kind!=='home'){ try{ localStorage.setItem('ocean-welcomed','1'); }catch(e
 { let arrive=null; try{ arrive=sessionStorage.getItem('arc-arrive'); sessionStorage.removeItem('arc-arrive'); }catch(e){}
   if(SRC.kind==='local' && arrive===SRC.rec.id && !reduce) startIntro(); else if(SRC.kind==='local' && arrive===SRC.rec.id) toast('Your ocean is ready. Share it from the top bar when you like.'); }
 if(LOAD_ERR) setTimeout(()=>toast(LOAD_ERR),600);
+/* a different ocean's link pasted into this tab only changes the hash: load it */
+addEventListener('hashchange',()=>{ const r=ARC.route();
+  if(r.kind==='home'&&r.panel){ if(r.panel==='make') openMake(); else if(r.panel==='gallery') openGallery(); else openMine(); return; }
+  const same = (r.kind==='home'&&IS_HOME) || (r.kind==='local'&&SRC.kind==='local'&&SRC.rec.id===r.id) || (r.kind==='remote'&&SRC.kind==='remote'&&SRC.id===r.id);
+  if(!same) location.reload(); });
 if(ROUTE.panel==='make') setTimeout(openMake,300); else if(ROUTE.panel==='gallery') setTimeout(openGallery,300); else if(ROUTE.panel==='mine') setTimeout(openMine,300);
 oceanView(); requestAnimationFrame(frame);
 const ld=$('loading'); ld.style.opacity=0; setTimeout(()=>ld.remove(),700);
