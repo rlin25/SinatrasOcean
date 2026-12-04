@@ -16,7 +16,21 @@ Seas are laid out by how much they share, so switching between distant genres is
 
 ## Controls
 
-Click a sea to dive in · hover a song for details · double-click to travel to it · **WASD** or **arrow keys** to swim, **Q/E** to sink and rise · **Rise** to come back up · **Search** for songs, artists, genres and playlists · click a playlist to light it up across the ocean.
+Click a sea to dive in · hover a song for details · double-click to travel to it · drag the depth gauge to change depth · click a playlist to light it up across the ocean.
+
+| Keys | Action |
+|---|---|
+| `W` `A` `S` `D` / arrow keys | Swim (hold `Shift` for faster) |
+| `Q` / `E` | Sink / rise |
+| `R` or `Backspace` | Rise one level |
+| `[` / `]` | Voyage to the previous / next sea |
+| `Esc` | Back to the full ocean |
+| `/` or `Ctrl`+`K` | Search |
+| `P` | Browse playlists |
+| `Enter` | Open the hovered song |
+| `Space` | Expand / minimize the card |
+| `M` | Motion on / off |
+| `?` | Shortcut list |
 
 Song and playlist cards include Spotify's embedded player (full tracks when logged into Spotify in the browser, 30-second previews otherwise).
 
