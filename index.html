@@ -117,6 +117,10 @@ body{background:var(--abyss);color:var(--ink);font-family:"IBM Plex Sans",system
 #player iframe{position:relative;opacity:0;transition:opacity .4s}
 #player iframe.on{opacity:1}
 #player iframe{display:block;width:100%;border:0}
+.pnote{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--ink-2);line-height:1.45}
+.pnote a{color:var(--accent)}
+.pnote button{all:unset;cursor:pointer;margin-left:auto;padding:2px 6px;border-radius:4px;color:var(--ink-3)}
+.pnote button:hover,.pnote button:focus-visible{color:var(--ink)}
 .list{margin-top:6px;display:flex;flex-direction:column}
 .list button{all:unset;cursor:pointer;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:10px;align-items:baseline;min-width:0}
 .list button:hover span{color:var(--accent)}
@@ -1172,7 +1176,13 @@ function makePlayer(kind,id,h){ const pl=el('div'); pl.id='player'; pl.style.min
   const onMsg=e=>{ if(e.origin==='https://open.spotify.com' && e.source===f.contentWindow){ show(); removeEventListener('message',onMsg); } };
   addEventListener('message',onMsg);
   setTimeout(()=>{ if(f.classList.contains('on')) return; ph.textContent='The player didn’t load here. Use Open in Spotify, or '; const b=el('button','tag','try showing it'); b.onclick=show; ph.appendChild(b); },7000);
-  pl.append(ph,f); return pl; }
+  pl.append(ph,f); const wrap=el('div'); wrap.appendChild(pl);
+  /* the page can't tell whether the visitor is signed in to Spotify, so say once why tracks might be short */
+  let seen=false; try{ seen=localStorage.getItem('ocean-preview-note')==='closed'; }catch(e){}
+  if(!seen){ const n=el('div','pnote'); n.appendChild(el('span',null,'Hearing 30-second previews? ')); const a=el('a',null,'Sign in to Spotify'); a.href='https://accounts.spotify.com/login'; a.target='_blank'; a.rel='noopener';
+    n.append(a, el('span',null,' in this browser for full tracks.')); const x=el('button',null,'✕'); x.setAttribute('aria-label','Dismiss this note');
+    x.onclick=()=>{ try{ localStorage.setItem('ocean-preview-note','closed'); }catch(e){} document.querySelectorAll('.pnote').forEach(q=>q.remove()); }; n.appendChild(x); wrap.appendChild(n); }
+  return wrap; }
 /* ---------- playlist card ---------- */
 let curPl=-1;
 function plSongs(pi){ const m=[]; for(let i=0;i<N;i++) if(S.pl[i].includes(pi)) m.push(i); return m; }
