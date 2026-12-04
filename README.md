@@ -12,7 +12,9 @@ A navigable 3D map of 7,124 liked songs on Spotify, drawn as an ocean.
 - **Each waveform is a song.** Its shape is generated from the song's energy, tempo, danceability, acousticness, speechiness and loudness. It is a fingerprint of those measurements, not the literal audio waveform.
 - **Hollow bars** mean Spotify listed no genre, so the genre was inferred from the same artist's other songs, the artist's usual genre, or the song's sound.
 
-Below the songs lies a seabed shaped by the data: each sea sits in a trench as deep as its genres nest, and beyond the seas the floor falls away into an abyssal plain. Above, waves roll out to an open horizon under a sky that follows your local time: sunrise, a soft hazy day, dusk, and night with stars and the moon in its real phase. Light shafts fade at night and the songs glow a little brighter in the dark.
+Below the songs lies a seabed shaped by the data: sand on the flats, dark rock on the trench walls, with rippling light across it. Each sea sits in a trench as deep as its genres nest, its songs spread from just under the surface down toward the floor, and beyond the seas the floor falls away into an abyssal plain.
+
+Above, the sky follows your local time: sunrise, day, dusk and night, with stars and the moon in its real phase. The sun keeps real hours but crosses the part of the sky the home view faces, so you can see it, with a glittering path of light on the water. Weather drifts on its own between clear, fair, cloudy and overcast; the clouds and the waves change together, from glassy swell to rough water with whitecaps. Light shafts fade at night and under heavy cloud.
 
 Seas are laid out by how much they share, so switching between distant genres is a longer voyage, passing through the crossover songs that bridge them.
 
@@ -33,6 +35,7 @@ Click a sea to dive in · hover a song for details · double-click to travel to 
 | `Space` | Expand / minimize the card |
 | `,` / `.` | Scrub the sky back / forward an hour |
 | `0` | Sky back to the current time |
+| `;` | Weather: clear, fair, cloudy, overcast, then back to drifting |
 | `M` | Motion on / off (also stills the waves) |
 | `?` | Shortcut list |
 

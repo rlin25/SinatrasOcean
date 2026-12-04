@@ -62,7 +62,9 @@ body{background:var(--abyss);color:var(--ink);font-family:"IBM Plex Sans",system
 #ruler .mk,#ruler .rd{transition:none}
 #ruler .rd{position:absolute;right:16px;transform:translateY(-50%);font:500 10px "IBM Plex Mono",monospace;color:var(--accent);white-space:nowrap}
 #clock{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:10px;padding:8px 12px;font-size:11px;color:var(--ink-2);letter-spacing:.04em;cursor:pointer}
-#clock:hover{color:var(--ink);border-color:var(--line-strong)}
+#clock:hover,#wx:hover{color:var(--ink);border-color:var(--line-strong)}
+#wx{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 56px);border-radius:10px;padding:8px 12px;font-size:11px;color:var(--ink-2);letter-spacing:.04em;cursor:pointer}
+@media (max-width:600px){#wx{right:auto;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
 #legend{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:10px;padding:8px 12px;font-size:11px;color:var(--ink-2);display:flex;gap:14px;flex-wrap:wrap;max-width:calc(100% - 32px);letter-spacing:.03em}
 #legend .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
 #legend .ring{background:transparent;border:1.5px solid var(--mid);width:6px;height:6px}
@@ -171,6 +173,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
 <div id="chip" class="hud panel" hidden><span id="chipT"></span><button id="chipX" aria-label="Clear highlight">✕</button></div>
 <div id="ruler" class="hud" aria-hidden="true"><div class="col"></div></div>
 <button id="clock" class="hud panel mono" title="Click to step through dawn, noon, dusk and night · , . to scrub · 0 for now"></button>
+<button id="wx" class="hud panel mono" title="Weather drifts on its own · click or press ; to choose clear, fair, cloudy or overcast"></button>
 <div id="legend" class="hud panel">
   <span><i class="sw" style="background:var(--warm)"></i>upbeat</span>
   <span><i class="sw" style="background:var(--mid)"></i>neutral</span>
@@ -223,6 +226,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;margin:0 1px;border:1px 
       <div><span><kbd>M</kbd></span><em>Motion on · off</em></div>
       <div><span><kbd>,</kbd> <kbd>.</kbd></span><em>Time of day back · forward an hour</em></div>
       <div><span><kbd>0</kbd></span><em>Back to the real time</em></div>
+      <div><span><kbd>;</kbd></span><em>Weather: clear · fair · cloudy · overcast · drifting</em></div>
       <div><span><kbd>?</kbd></span><em>This list</em></div>
     </div>
   </div>
@@ -253,6 +257,17 @@ const songsInPocket = P.map(()=>[]); for(let i=0;i<N;i++) songsInPocket[S.pk[i]]
 function subtree(pi){ const out=[pi]; for(const k of kidsOf[pi]) out.push(...subtree(k)); return out; }
 function pocketPath(pi){ const a=[]; while(pi>=0){ a.unshift(pi); pi=P[pi].p; } return a; }
 const artists = new Map(); for(let i=0;i<N;i++){ const a=S.a[i].split(', ')[0]; if(!artists.has(a)) artists.set(a,[]); artists.get(a).push(i); }
+/* spread each sea's songs from just under the surface down toward its seabed, keeping their order
+   (louder songs higher, deeper genres deeper) but evening out the crowding near the top */
+(()=>{ const bySea=SEAS.map(()=>[]); for(let i=0;i<N;i++) bySea[sOf(i)].push(i);
+  const maxD=SEAS.map(()=>0); P.forEach(p=>{ maxD[p.s]=Math.max(maxD[p.s],p.d); });
+  bySea.forEach((idx,s)=>{ if(!idx.length) return; const ys=idx.map(i=>S.p[i][1]).sort((a,b)=>b-a), n=ys.length;
+    const top=-42, bot=-(615+35*maxD[s]);
+    const q=y=>{ if(y>=ys[0]) return 0; if(y<=ys[n-1]) return 1; let lo=0,hi=n-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(ys[m]>=y) lo=m; else hi=m; }
+      return (lo+(ys[lo]-y)/((ys[lo]-ys[hi])||1))/(n-1); };
+    const tr=y=>top+(bot-top)*Math.pow(q(y),1.12);
+    const ny=idx.map(i=>tr(S.p[i][1])); idx.forEach((i,k)=>{ S.p[i][1]=ny[k]; });
+    P.forEach(p=>{ if(p.s===s) p.y=tr(p.y); }); }); })();
 
 /* ---------- three ---------- */
 const host = $('scene');
@@ -276,6 +291,7 @@ function moodColor(v,e){ const c = v<0.5 ? cCool.clone().lerp(cMid, v/0.5) : cMi
 const artIdx=new Map(); const AID=new Float32Array(N); for(let i=0;i<N;i++){ const a=S.a[i].split(', ')[0]; if(!artIdx.has(a)) artIdx.set(a,artIdx.size); AID[i]=artIdx.get(a); }
 function rank(arr){ const idx=[...arr.keys()].sort((a,b)=>arr[a]-arr[b]); const r=new Float32Array(arr.length); idx.forEach((i,k)=>r[i]=k/(arr.length-1)); return r; }
 const RK={e:rank(S.e), dn:rank(S.dn), tp:rank(S.bpm), sp:rank(S.sp), ld:rank(S.ld)};
+function uMotionNow(){ return reduce?0:1; }
 const uniforms = { uTime:{value:0}, uMotion:{value:reduce?0:1}, uFilter:{value:0}, uPix:{value:renderer.getPixelRatio()}, uFar:{value:2600}, uHov:{value:-1}, uHovArt:{value:-1}, uSel:{value:-1}, uGlow:{value:1} };
 const mat = new THREE.ShaderMaterial({ uniforms, transparent:true, depthWrite:false, blending:THREE.NormalBlending,
  vertexShader:`attribute vec3 col; attribute float size; attribute float ring; attribute float hl; attribute float phase; attribute vec4 feat; attribute vec4 feat2; attribute float sid; attribute float aid;
@@ -404,81 +420,143 @@ function floorAt(x,z){ let h=-690+vnoise(x,z)*14+vnoise(x*2.3,z*2.1)*6;
     const bottom=Math.min(seaDeep[i]-60, -720-seaMaxD[i]*35); h=Math.min(h, h+(bottom-h)*ww); });
   const rr=Math.hypot(x-OC.x,z-OC.z); if(rr>OR*.8){ const t=Math.min(1,(rr-OR*.8)/3500); const sm=t*t*(3-2*t); h = h*(1-sm) + (-940)*sm; } return h; }
 const floorMat=new THREE.ShaderMaterial({ fog:true, extensions:{derivatives:true},
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uAbove:{value:0}}]),
-  vertexShader:`varying float vH;
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uAbove:{value:0},uLight:{value:1},uT:{value:0},uWx:{value:0}}]),
+  vertexShader:`varying float vH; varying vec3 vWP; varying vec3 vNr;
 #include <fog_pars_vertex>
-  void main(){ vH=(modelMatrix*vec4(position,1.)).y; vec4 mvPosition=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;
+  void main(){ vec4 wp=modelMatrix*vec4(position,1.); vWP=wp.xyz; vNr=normalize(mat3(modelMatrix)*normal); vH=wp.y; vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
  }`,
-  fragmentShader:`varying float vH; uniform float uAbove;
+  fragmentShader:`varying float vH; varying vec3 vWP; varying vec3 vNr; uniform float uAbove,uLight,uT,uWx;
 #include <fog_pars_fragment>
-  void main(){ float st=30.; float u=vH/st+.37; float w=fwidth(u); float dl=abs(fract(u+.5)-.5)/max(w,1e-4); float line=(1.-clamp(dl,0.,1.))*smoothstep(.0015,.012,w);
+  float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
+  float caustic(vec2 uv,float t){ vec2 p=mod(uv*6.2832,6.2832)-250.; vec2 i=p; float c=1., inten=.005;
+    for(int n=0;n<4;n++){ float tt=t*(1.-(3.5/float(n+1))); i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));
+      c+=1./length(vec2(p.x/(sin(i.x+tt)/inten),p.y/(cos(i.y+tt)/inten))); }
+    c/=4.; c=1.17-pow(c,1.4); return pow(abs(c),8.); }
+  void main(){
+    vec3 nrm=normalize(vNr); if(nrm.y<0.) nrm=-nrm; float slope=1.-nrm.y;
+    float st=30.; float u=vH/st+.37; float w=fwidth(u); float dl=abs(fract(u+.5)-.5)/max(w,1e-4); float line=(1.-clamp(dl,0.,1.))*smoothstep(.0015,.012,w);
     float major=abs(mod(floor(u+.5),5.))<.5?1.:0.;
-    vec3 base=mix(vec3(.015,.035,.06),vec3(.04,.11,.15),smoothstep(-860.,-60.,vH));
-    float near=1.-smoothstep(350.,1500.,fogDepth);
-    float farA=1.-smoothstep(3500.,8500.,fogDepth);
-    vec3 col=base+vec3(.33,.62,.78)*line*mix((.08+.2*major)*near,(.12+.22*major)*farA,uAbove);
+    float dist=fogDepth;
+    /* sand on the flats, dark rock on the trench walls, silt in the deepest basins */
+    float grain=n2(vWP.xz*.035)*.6+n2(vWP.xz*.11)*.4;
+    float rip=.5+.5*sin(dot(vWP.xz,vec2(.21,.12))+n2(vWP.xz*.01)*6.);
+    vec3 sand=mix(vec3(.26,.24,.19),vec3(.34,.31,.24),grain)*(.88+.12*rip*(1.-smoothstep(300.,1200.,dist)));
+    vec3 rock=mix(vec3(.10,.12,.14),vec3(.17,.18,.19),n2(vWP.xz*.05+vH*.02));
+    vec3 silt=vec3(.13,.15,.17);
+    vec3 ground=mix(sand,rock,smoothstep(.05,.22,slope));
+    ground=mix(ground,silt,smoothstep(-760.,-860.,vH)*(1.-smoothstep(.05,.2,slope)));
+    /* light reaching the floor: blue-filtered, dimmer in the deeps, at night and under heavy cloud */
+    float reach=mix(.35,1.,smoothstep(-950.,-600.,vH));
+    float L=(.26+.74*uLight)*reach;
+    vec3 col=ground*vec3(.55,.78,.95)*L*(.55+.45*nrm.y);
+    float cz=caustic(vWP.xz/260.,uT*.45)*(1.-smoothstep(500.,1800.,dist))*(1.-smoothstep(.15,.4,slope));
+    col+=vec3(.55,.8,.95)*cz*.22*uLight*(1.-.6*uWx)*reach;
+    float near=1.-smoothstep(350.,1500.,dist);
+    float farA=1.-smoothstep(3500.,8500.,dist);
+    col+=vec3(.33,.62,.78)*line*mix((.05+.12*major)*near,(.08+.16*major)*farA,uAbove);
     gl_FragColor=vec4(col,1.);
-#include <fog_fragment>
-    if(uAbove>.5) gl_FragColor.rgb=col*(.6+.4*smoothstep(-900.,-300.,vH));
+#ifdef USE_FOG
+    float ff=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ff*.82);
+#endif
+    if(uAbove>.5){ /* seen through the surface from above: tinted by the water column */
+      float colm=clamp((-vH)/900.,0.,1.); vec3 water=mix(vec3(.05,.20,.30),vec3(.12,.36,.48),uLight);
+      gl_FragColor.rgb=mix(water*.55,col*1.25+vec3(.02,.05,.07),exp(-colm*1.1)*.75);
+#ifdef USE_FOG
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ff);
+#endif
+    }
   }` });
 const seabed=(()=>{ const W=OR*2+9000; const g=new THREE.PlaneGeometry(W,W,300,300); g.rotateX(-Math.PI/2);
   const pos=g.attributes.position; for(let k=0;k<pos.count;k++){ const x=pos.getX(k)+OC.x, z=pos.getZ(k)+OC.z; pos.setXYZ(k,x,floorAt(x,z),z); }
-  g.computeBoundingSphere(); const m=new THREE.Mesh(g,floorMat); m.renderOrder=-2; scene.add(m);
+  g.computeVertexNormals(); g.computeBoundingSphere(); const m=new THREE.Mesh(g,floorMat); m.renderOrder=-2; scene.add(m);
   const ab=new THREE.Mesh(new THREE.CircleGeometry(60000,64),floorMat); ab.rotation.x=-Math.PI/2; ab.position.set(OC.x,-946,OC.z); ab.renderOrder=-3; scene.add(ab); return m; })();
 /* surface water out to the horizon */
 surf.geometry.dispose(); surf.geometry=new THREE.CircleGeometry(30000,96); surf.position.set(OC.x,0,OC.z);
 surf.material.color.set(0x0b3550); surf.material.opacity=.32; surf.material.fog=true; surf.position.y=-.4;
 /* moving waves on the surface near the ocean (animated only when motion is on) */
 const waveMat=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, side:THREE.DoubleSide, fog:true, extensions:{derivatives:true},
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0},uMotion:{value:1},uC:{value:new THREE.Vector2()},uR:{value:1},uBelow:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uDay:{value:0},uMoonLit:{value:0}}]),
-  vertexShader:`uniform float uTime,uMotion; varying vec2 vW; varying float vHt; varying vec3 vP; varying vec3 vN;
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0},uMotion:{value:1},uC:{value:new THREE.Vector2()},uR:{value:1},uBelow:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uDay:{value:0},uMoonLit:{value:0},uWx:{value:0}}]),
+  vertexShader:`uniform float uTime,uMotion,uWx; varying vec2 vW; varying float vHt; varying vec3 vP; varying vec3 vN;
 #include <fog_pars_vertex>
-  float wv(vec2 p,float t){ return sin(dot(p,vec2(.0061,.0023))*6.2832+t*.9)*3.2 + sin(dot(p,vec2(-.0029,.0071))*6.2832+t*1.3)*2.1 + sin(dot(p,vec2(.0113,-.0087))*6.2832+t*2.1)*1.1; }
-  void main(){ vec4 w=modelMatrix*vec4(position,1.); float t=uTime*uMotion; float h=wv(w.xz,t)*uMotion; w.y+=h; vW=w.xz; vHt=h; vP=w.xyz; float hx=wv(w.xz+vec2(4.,0.),t)*uMotion-h, hz=wv(w.xz+vec2(0.,4.),t)*uMotion-h; vN=normalize(vec3(-hx,4.,-hz));
+  float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
+  /* swells from a few directions, each rising and fading in drifting patches, so no two stretches of sea look alike */
+  float wv(vec2 p,float t){ float s=0.;
+    s+=sin(dot(p,vec2(.0041,.0017))*6.2832+t*.62)*3.2*(.25+1.1*n2(p*.0008+vec2(t*.011,1.)));
+    s+=sin(dot(p,vec2(-.0016,.0047))*6.2832+t*.81+1.7)*2.3*(.2+1.2*n2(p*.0010+vec2(3.1,t*.009)));
+    s+=sin(dot(p,vec2(.0058,-.0031))*6.2832+t*1.03+.6)*1.6*(.15+1.3*n2(p*.0013+vec2(7.,-t*.014)));
+    s+=sin(dot(p,vec2(.0027,.0061))*6.2832+t*1.17+4.1)*1.2*(.1+1.4*n2(p*.0017+vec2(-t*.016,2.)));
+    s+=sin(dot(p,vec2(-.0069,-.0018))*6.2832+t*1.29+2.2)*.9*(.1+1.4*n2(p*.0021+vec2(9.,t*.018)));
+    return s*mix(.35,2.6,uWx*uWx*.6+uWx*.4); }
+  void main(){ vec4 w=modelMatrix*vec4(position,1.); float t=uTime*uMotion; float h=wv(w.xz,t)*uMotion; w.y+=h; vW=w.xz; vHt=h/mix(.35,2.6,uWx*uWx*.6+uWx*.4); vP=w.xyz;
+    float hx=wv(w.xz+vec2(6.,0.),t)*uMotion-h, hz=wv(w.xz+vec2(0.,6.),t)*uMotion-h; vN=normalize(vec3(-hx,6.,-hz));
     vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
   }`,
-  fragmentShader:`uniform float uTime,uMotion,uR,uBelow,uDay,uMoonLit; uniform vec2 uC; uniform vec3 uSun; varying vec2 vW; varying float vHt; varying vec3 vP; varying vec3 vN;
+  fragmentShader:`uniform float uTime,uMotion,uR,uBelow,uDay,uMoonLit,uWx; uniform vec2 uC; uniform vec3 uSun; varying vec2 vW; varying float vHt; varying vec3 vP; varying vec3 vN;
 #include <fog_pars_fragment>
+  float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
+  float chop(vec2 q,float t){ return n2(q+vec2(t*.21,t*.07))*.55+n2(q*2.1-vec2(t*.17,-t*.13))*.3+n2(q*4.3+vec2(-t*.29,t*.23))*.15; }
   void main(){ float t=uTime*uMotion;
     vec3 n=normalize(vN);
-    float ripple=sin(dot(vW,vec2(.052,.031))+t*2.1)*sin(dot(vW,vec2(-.037,.061))+t*1.6);
-    n=normalize(n+vec3(ripple*.06,0.,ripple*.05));
+    float dist=length(cameraPosition-vP);
+    /* wind chop: noise-based ripples, stronger in rough weather, smoothed out with distance */
+    vec2 q=vW*.028; float e=.08; float c0=chop(q,t);
+    vec2 g=vec2(chop(q+vec2(e,0.),t)-c0, chop(q+vec2(0.,e),t)-c0)/e;
+    float fp=length(fwidth(vW));                       /* world units per pixel: fade detail finer than the screen can show */
+    float near=(1.-smoothstep(500.,3200.,dist))*(1.-smoothstep(3.,10.,fp));
+    float gust=n2(vW*.0007+vec2(t*.008,-t*.005))*.7+n2(vW*.0019-vec2(t*.006))*.3;   /* gusts: rough and glassy stretches */
+    vec2 q2=vW*.004; float d0=chop(q2,t*.3);
+    vec2 g2=vec2(chop(q2+vec2(e,0.),t*.3)-d0, chop(q2+vec2(0.,e),t*.3)-d0)/e;
+    float rough=mix(.35,1.25,uWx)*mix(.35,1.6,smoothstep(.25,.75,gust));
+    n=normalize(n+vec3(g.x,0.,g.y)*.09*rough*near+vec3(g2.x,0.,g2.y)*.06*rough);
     vec3 V=normalize(cameraPosition-vP); vec3 L=normalize(uSun.y>-.05?uSun:vec3(-uSun.x,abs(uSun.y)+.2,uSun.z));
-    vec3 H=normalize(L+V); float spec=pow(max(dot(n,H),0.),uBelow>.5?40.:90.)*.45;
+    vec3 H=normalize(L+V); float nh=max(dot(n,H),0.);
+    float sunUp=smoothstep(-.03,.03,uSun.y);
+    float glint=pow(nh,uBelow>.5?60.:420.)*3.2*sunUp*(1.-.92*uWx);
+    float sheen=pow(nh,uBelow>.5?14.:48.)*.22*sunUp*(1.-.5*uWx);
     float fres=pow(1.-max(dot(n,V),0.),3.);
-    float light=mix(uMoonLit*.35,1.,uDay);
-    float crest=smoothstep(3.4,6.2,vHt);
+    float light=mix(uMoonLit*.35,1.,uDay)*(1.-.35*uWx);
+    float crest=smoothstep(2.2,5.2,vHt);
+    vec2 fw=vec2(vW.x*.6+vW.y*.25,vW.y*1.4-vW.x*.2);   /* stretched along the wind: streaks, not blobs */
+    float foamN=n2(fw*.05+vec2(t*.12,-t*.05))*.5+n2(fw*.16-vec2(t*.2,0.))*.3+n2(vW*.5+t*.3)*.2;
+    float foam=smoothstep(.56,.74,crest*.6+foamN*.6+(gust-.5)*.5)*smoothstep(.45,.95,uWx)*(1.-smoothstep(4.,9.,fp))*.8;
     float edge=1.-smoothstep(uR*.55,uR,length(vW-uC));
-    vec3 deep=mix(vec3(.03,.13,.22),vec3(.10,.36,.52),uDay);
-    vec3 col=deep+vec3(.6,.78,.9)*(fres*.35+crest*.15)*light+vec3(1.,.93,.8)*spec*1.2*light;
-    float a=(mix(.30,.18,uBelow)+fres*.25+spec*.6*light+crest*.1)*edge;
+    vec3 deep=mix(vec3(.03,.13,.22),vec3(.10,.36,.52),uDay)*(1.-.3*uWx)+vec3(.02)*uWx*uDay;
+    deep*=mix(1.08,.88,gust*(.4+.6*uWx));
+    vec3 col=deep+vec3(.6,.78,.9)*(fres*.35+crest*.12)*light+vec3(1.,.93,.8)*(glint+sheen)*light;
+    col=mix(col,vec3(.86,.92,.96)*max(light,.15),foam*.85);
+    float a=(mix(.30,.18,uBelow)+fres*.25+(glint+sheen)*.6*light+crest*.08+foam*.5)*edge;
     gl_FragColor=vec4(col,clamp(a,0.,1.));
 #include <fog_fragment>
   }` });
 waveMat.uniforms.uTime=uniforms.uTime; waveMat.uniforms.uMotion=uniforms.uMotion;
-const waves=new THREE.Mesh(new THREE.PlaneGeometry(1,1,200,200),waveMat); waves.rotation.x=-Math.PI/2; waves.renderOrder=2; scene.add(waves);
-const WAVE_R=5200; waves.scale.set(WAVE_R*2,WAVE_R*2,1); waveMat.uniforms.uR.value=WAVE_R;
+const WAVE_SEG=300, waves=new THREE.Mesh(new THREE.PlaneGeometry(1,1,WAVE_SEG,WAVE_SEG),waveMat); waves.rotation.x=-Math.PI/2; waves.renderOrder=2; scene.add(waves);
+const WAVE_R=5200; waves.scale.set(WAVE_R*2,WAVE_R*2,1); waveMat.uniforms.uR.value=WAVE_R; const WAVE_STEP=WAVE_R*2/WAVE_SEG;
 const grat=(()=>{ const a=[]; const E=9000; for(let v=-E; v<=E; v+=500){ a.push(OC.x+v,.8,OC.z-E, OC.x+v,.8,OC.z+E, OC.x-E,.8,OC.z+v, OC.x+E,.8,OC.z+v); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
   const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x9fdcff,transparent:true,opacity:.07,depthWrite:false,fog:true})); scene.add(l); return l; })();
 /* dusk sky with stars */
-const skyU={uSun:{value:new THREE.Vector3(0,.1,-1)}, uDay:{value:0}, uDusk:{value:1}, uMoon:{value:new THREE.Vector3(0,.4,1)}, uMoonLit:{value:.5}, uFogC:{value:new THREE.Color()}};
+const skyU={uSun:{value:new THREE.Vector3(0,.1,-1)}, uDay:{value:0}, uDusk:{value:1}, uMoon:{value:new THREE.Vector3(0,.4,1)}, uMoonLit:{value:.5}, uFogC:{value:new THREE.Color()}, uWx:{value:0}};
 const skyMesh0=null;
 const sky=new THREE.Mesh(new THREE.SphereGeometry(60000,48,24), new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false, uniforms:skyU,
   vertexShader:`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader:`uniform vec3 uSun,uMoon,uFogC; uniform float uDay,uDusk,uMoonLit; varying vec3 vD;
+  fragmentShader:`uniform vec3 uSun,uMoon,uFogC; uniform float uDay,uDusk,uMoonLit,uWx; varying vec3 vD;
   void main(){ float y=vD.y;
     vec3 nZen=vec3(.008,.02,.045), nMid=vec3(.03,.07,.13), nHor=vec3(.12,.13,.21);
     vec3 dZen=vec3(.20,.36,.52), dMid=vec3(.36,.52,.66), dHor=vec3(.62,.70,.76);
     vec3 zen=mix(nZen,dZen,uDay), mid=mix(nMid,dMid,uDay), hor=mix(nHor,dHor,uDay);
+    vec3 grey=vec3(dot(mid,vec3(.33)))*.92; zen=mix(zen,grey,uWx*.65); mid=mix(mid,grey,uWx*.6); hor=mix(hor,grey*1.08,uWx*.5);
     vec3 below=uFogC;
     vec3 c = y>0. ? mix(mix(mix(uFogC,hor,smoothstep(0.,.04,y)),mid,smoothstep(0.,.2,y)),zen,smoothstep(.15,.8,y)) : below;
     float sd=max(dot(vD,normalize(uSun)),0.);
     vec3 duskCol=vec3(.95,.48,.28);
-    float band=exp(-abs(y)*9.)*uDusk; c+=duskCol*band*(.25+.75*pow(sd,6.))*.75;
-    c+=vec3(1.,.82,.55)*pow(sd,120.)*1.4*step(-.02,uSun.y);
+    float band=exp(-abs(y)*9.)*uDusk; c+=duskCol*band*(.25+.75*pow(sd,6.))*.75*(1.-.5*uWx);
+    c+=vec3(1.,.9,.72)*smoothstep(.99955,.9998,sd)*2.2*step(-.02,uSun.y)+vec3(1.,.82,.55)*pow(sd,160.)*.9*step(-.02,uSun.y);
     c+=vec3(1.,.9,.7)*pow(sd,12.)*(.12+.25*uDusk)*step(-.05,uSun.y);
     float md=max(dot(vD,normalize(uMoon)),0.); c+=vec3(.75,.82,.95)*pow(md,40.)*.18*uMoonLit*(1.-uDay);
     gl_FragColor=vec4(c,1.); }` }));
@@ -486,8 +564,48 @@ sky.renderOrder=-10; scene.add(sky);
 const stars=(()=>{ const n=1400, a=new Float32Array(n*3); for(let k=0;k<n;k++){ const u=Math.random()*Math.PI*2, v=.06+Math.pow(Math.random(),.7)*.94; const r=58000, c=Math.sqrt(1-v*v);
     a.set([Math.cos(u)*c*r, v*r, Math.sin(u)*c*r],k*3); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3));
-  const p=new THREE.Points(g,new THREE.PointsMaterial({color:0xdfefff,size:1.4,sizeAttenuation:false,transparent:true,opacity:.6,depthWrite:false,fog:false})); p.frustumCulled=false; scene.add(p); return p; })();
+  const p=new THREE.Points(g,new THREE.PointsMaterial({color:0xdfefff,size:1.4,sizeAttenuation:false,transparent:true,opacity:.6,depthWrite:false,fog:false})); p.frustumCulled=false; p.renderOrder=-9.5; scene.add(p); return p; })();
 const skyFog=new THREE.Color('#1f1d30');
+/* clouds: a painted layer between the stars and the camera, lit by the sun, the dusk and the moon */
+const cloudU={uSun:skyU.uSun,uMoon:skyU.uMoon,uDay:skyU.uDay,uDusk:skyU.uDusk,uMoonLit:skyU.uMoonLit,uFogC:skyU.uFogC,uWx:skyU.uWx,uT:{value:0}};
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(45000,64,32,0,Math.PI*2,0,Math.PI*.5), new THREE.ShaderMaterial({ side:THREE.BackSide, transparent:true, depthWrite:false, fog:false, uniforms:cloudU,
+  vertexShader:`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform vec3 uSun,uMoon,uFogC; uniform float uDay,uDusk,uMoonLit,uWx,uT; varying vec3 vD;
+  float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
+  float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<6;i++){ s+=a*n2(p); p=m*p; a*=.5; } return s; }
+  void main(){ float y=vD.y; if(y<=0.) discard;
+    vec2 uv=vD.xz/(y+.09)*.9;
+    vec2 wind=vec2(uT*.0035,uT*.0012);
+    float big=fbm(uv*.55+wind*.6+vec2(13.,7.));
+    float f=fbm(uv+wind+vec2(big*.6));
+    float shape=f*.7+big*.3;
+    float thr=mix(.70,.28,uWx);
+    float d=smoothstep(thr-.03,thr+.16,shape);
+    float th=smoothstep(thr,thr+.32,shape);
+    /* light from the sun's side of each cloud */
+    float lf=fbm(uv+wind+vec2(big*.6)+normalize(uSun.xz+1e-4)*.06);
+    float lit=clamp(.55+(f-lf)*6.,0.,1.);
+    float sd=max(dot(vD,normalize(uSun)),0.);
+    vec3 dayC=mix(mix(vec3(.62,.66,.72),vec3(.98,.98,.99),lit),mix(vec3(.38,.41,.46),vec3(.70,.72,.76),lit),th*uWx);
+    dayC*=1.-th*.25;
+    vec3 duskC=mix(vec3(.30,.22,.30),mix(vec3(1.,.55,.36),vec3(1.,.78,.58),lit),.25+.75*lit)*(1.-th*.3);
+    vec3 nightC=mix(vec3(.05,.06,.09),vec3(.16,.19,.27),lit*(.3+.7*uMoonLit))*(.6+.4*uMoonLit);
+    float md=max(dot(vD,normalize(uMoon)),0.); nightC+=vec3(.45,.5,.6)*pow(md,10.)*(1.-th)*uMoonLit*.6;
+    vec3 c=mix(nightC,dayC,uDay);
+    c=mix(c,duskC,uDusk*(1.-uDay*.55)*(1.-uWx*.45));
+    c+=vec3(1.,.86,.65)*pow(sd,8.)*(1.-th)*(.15+.55*(1.-d))*max(uDay,uDusk)*.8;
+    c=mix(uFogC,c,smoothstep(0.,.10,y));
+    float a=d*mix(.78,.98,th)*smoothstep(.0,.05,y);
+    if(a<.004) discard;
+    gl_FragColor=vec4(c,a); }` }));
+clouds.renderOrder=-8; scene.add(clouds);
+/* weather: drifts slowly on its own (0 clear … 1 overcast and rough); click the label or press ; to pick one */
+const WX_PRESETS=[[.05,'Clear · calm'],[.38,'Fair · light swell'],[.66,'Cloudy · choppy'],[.95,'Overcast · rough']];
+let WX=.4, wxPreset=-1;
+function wxAuto(){ const m=Date.now()/60000; const v=.45+.28*Math.sin(m*6.2832/27+1.3)+.17*Math.sin(m*6.2832/11.3+.4)+.08*Math.sin(m*6.2832/4.7+2.2); return Math.min(1,Math.max(0,v)); }
+function wxTarget(){ return wxPreset>=0 ? WX_PRESETS[wxPreset][0] : wxAuto(); }
+function wxLabel(){ const v=WX; const n=v<.2?0:v<.52?1:v<.8?2:3; return WX_PRESETS[n][1]+(wxPreset<0?'':' · set'); }
 /* ---------- time of day ---------- */
 const SYNODIC=29.530588853, NEW_MOON=Date.UTC(2000,0,6,18,14)/864e5;
 function moonPhase(d){ return (((d.getTime()/864e5-NEW_MOON)/SYNODIC)%1+1)%1; }   /* 0 new · .5 full */
@@ -503,20 +621,27 @@ let todOffset=0, todPreset=null;
 function nowHours(){ const d=new Date(); return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600; }
 function todHours(){ return todPreset!=null ? todPreset : ((nowHours()+todOffset)%24+24)%24; }
 const SUN=new THREE.Vector3(), MOONV=new THREE.Vector3();
-let DAY=0, DUSK=0, MOONLIT=0, lastPhaseDay=-1;
+let DAY=0, DUSK=0, MOONLIT=0, EL=0, LIGHT=0, lastPhaseDay=-1;
+/* the sun keeps real hours but is staged: it crosses the sky the home view faces, staying low enough to be seen */
+function stagedDir(a,out,elK){ const el=Math.sin(a); const az=(a-Math.PI/2)*.42; const ed=el>0?.015+el*elK:el*.5;
+  return out.set(Math.sin(az)*Math.cos(ed), Math.sin(ed), -Math.cos(az)*Math.cos(ed)); }
 function updateSky(){ const h=todHours(); const a=(h-6)/24*Math.PI*2;
-  SUN.set(Math.cos(a), Math.sin(a), -.35).normalize(); MOONV.set(-Math.cos(a)*.9, -Math.sin(a)*.85+.15, .45).normalize();
-  const el=SUN.y; DAY=Math.min(1,Math.max(0,(el+.08)/.38)); DAY=DAY*DAY*(3-2*DAY); DUSK=Math.max(0,1-Math.abs(el)/.28);
+  stagedDir(a,SUN,.15); stagedDir(a+Math.PI,MOONV,.2);
+  EL=Math.sin(a)/1.06; DAY=Math.min(1,Math.max(0,(EL+.08)/.38)); DAY=DAY*DAY*(3-2*DAY); DUSK=Math.max(0,1-Math.abs(EL)/.28);
+  LIGHT=DAY*(1-.45*WX);
   const d=new Date(); const dk=d.toDateString(); if(dk!==lastPhaseDay){ lastPhaseDay=dk; const ph=moonPhase(d); drawMoon(ph); MOONLIT=1-Math.abs(ph-.5)*2; }
-  waveMat.uniforms.uSun.value.copy(SUN); waveMat.uniforms.uDay.value=DAY; waveMat.uniforms.uMoonLit.value=MOONLIT;
-  surf.material.color.setRGB(.04+.14*DAY,.2+.3*DAY,.31+.33*DAY);
-  skyU.uSun.value.copy(SUN); skyU.uMoon.value.copy(MOONV); skyU.uDay.value=DAY; skyU.uDusk.value=DUSK; skyU.uMoonLit.value=MOONLIT;
-  moon.position.copy(camera.position).add(MOONV.clone().multiplyScalar(52000)); moon.material.opacity=(1-DAY*.85)*(MOONV.y>0?1:0);
+  waveMat.uniforms.uSun.value.copy(SUN); waveMat.uniforms.uDay.value=DAY; waveMat.uniforms.uMoonLit.value=MOONLIT; waveMat.uniforms.uWx.value=WX;
+  floorMat.uniforms.uLight.value=Math.max(LIGHT,(1-DAY)*MOONLIT*.12); floorMat.uniforms.uWx.value=WX;
+  const sl=1-.35*WX; surf.material.color.setRGB((.04+.14*DAY)*sl,(.2+.3*DAY)*sl,(.31+.33*DAY)*sl);
+  skyU.uSun.value.copy(SUN); skyU.uMoon.value.copy(MOONV); skyU.uDay.value=DAY; skyU.uDusk.value=DUSK; skyU.uMoonLit.value=MOONLIT; skyU.uWx.value=WX;
+  moon.position.copy(camera.position).add(MOONV.clone().multiplyScalar(40000)); moon.scale.setScalar(3000); moon.material.opacity=(1-DAY*.85)*(MOONV.y>0?1:0);
+  clouds.position.copy(camera.position);
   stars.material.opacity=.6*Math.max(0,1-DAY*1.6);
-  skyFog.setRGB(.12+.5*DAY, .13+.57*DAY, .2+.56*DAY).lerp(new THREE.Color(.55,.33,.28),DUSK*.35*(1-DAY*.5));
-  skyU.uFogC.value.copy(skyFog); uniforms.uGlow.value = 1.25-.3*DAY; }
+  skyFog.setRGB(.12+.5*DAY, .13+.57*DAY, .2+.56*DAY).lerp(new THREE.Color(.55,.33,.28),DUSK*.35*(1-DAY*.5)*(1-WX*.5));
+  const g=(skyFog.r+skyFog.g+skyFog.b)/3*.92; skyFog.lerp(new THREE.Color(g,g,g*1.04),WX*.5);
+  skyU.uFogC.value.copy(skyFog); uniforms.uGlow.value = 1.25-.3*LIGHT; }
 function todLabel(){ const h=todHours(); const hh=Math.floor(h), mm=Math.floor((h-hh)*60); const ap=hh<12?'am':'pm'; const h12=((hh+11)%12)+1;
-  const ph = SUN.y>.28?'day':SUN.y>.02?(h<12?'morning':'evening'):SUN.y>-.1?(h<12?'dawn':'dusk'):'night';
+  const ph = EL>.28?'day':EL>.02?(h<12?'morning':'evening'):EL>-.1?(h<12?'dawn':'dusk'):'night';
   return `${h12}:${String(mm).padStart(2,'0')} ${ap} · ${ph}${todPreset!=null||todOffset?'':' · now'}`; }
 /* keep the camera inside the ocean */
 const SKY_CAP=8500;
@@ -565,12 +690,13 @@ function stepFlight(now){ if(!flight) return; let t=Math.min(1,Math.max(0,(now-f
 /* ---------- levels ---------- */
 const st={level:'ocean',sea:-1,pocket:-1};
 function oceanView(){ st.level='ocean'; st.sea=-1; st.pocket=-1; uniforms.uFar.value=uniforms.uFilter.value>.5?9000:2600;
-  const asp=camera.aspect; const cam = asp<1 ? new THREE.Vector3(0, 2300+2600/asp, 900+500/asp) : new THREE.Vector3(0,1900*Math.max(1,1.4/asp),2700*Math.max(1,1.4/asp)); const xs=SEAS.map(q=>q.x), zs=SEAS.map(q=>q.z); const cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2; cam.x+=cx; cam.z+=cz; const lift = asp<1 ? 0 : 1; cam.y*=1-.12*lift; fly(cam, new THREE.Vector3(cx,-150+260*lift,cz-1500*lift), 1.6); refresh(); }
+  const asp=camera.aspect; const cam = asp<1 ? new THREE.Vector3(0, 2300+2600/asp, 900+500/asp) : new THREE.Vector3(0,1900*Math.max(1,1.4/asp),2700*Math.max(1,1.4/asp)); const xs=SEAS.map(q=>q.x), zs=SEAS.map(q=>q.z); const cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2; cam.x+=cx; cam.z+=cz; const lift = asp<1 ? 0 : 1; cam.y*=1-.12*lift; cam.z+=400*lift; fly(cam, new THREE.Vector3(cx,-150+560*lift,cz-1500*lift), 1.6); refresh(); }
 function frameOf(idx){ const c=new THREE.Vector3(); idx.forEach(i=>{c.x+=S.p[i][0];c.y+=S.p[i][1];c.z+=S.p[i][2];}); c.divideScalar(Math.max(1,idx.length));
   let r=0; idx.forEach(i=>{ r=Math.max(r,Math.hypot(S.p[i][0]-c.x,S.p[i][2]-c.z)); }); return {c,r}; }
 const seaSongs=SEAS.map(()=>[]); for(let i=0;i<N;i++) seaSongs[sOf(i)].push(i);
 function seaCam(s){ const {c}=frameOf(seaSongs[s]); const R=SEAS[s].r; const tgt=new THREE.Vector3(c.x,c.y,c.z);
-  return {tgt, cam:new THREE.Vector3(c.x, -20, c.z+R*1.35)}; }
+  let y0=0,y1=-1e9; seaSongs[s].forEach(i=>{ y0=Math.min(y0,S.p[i][1]); });
+  const back=Math.max(R*1.35, (-y0)*.62); return {tgt, cam:new THREE.Vector3(c.x, -20, c.z+back)}; }
 let taught=false;
 function goSea(s){ if(!taught){ taught=true; setTimeout(()=>toast(matchMedia('(hover: hover)').matches?'Hover a song for details · double-click to travel to it':'Tap a song for details · double-tap to travel to it'),1800); }
   const from=st.sea; st.level='sea'; st.sea=s; st.pocket=-1; uniforms.uFar.value=uniforms.uFilter.value>.5?9000:1500;
@@ -583,9 +709,10 @@ function goPocket(pi){
   else { const {tgt,cam}=pocketCam(pi); fly(cam,tgt,1.3); }
   st.level='pocket'; st.sea=p.s; st.pocket=pi; uniforms.uFar.value=uniforms.uFilter.value>.5?9000:1100; refresh();
 }
-function pocketCam(pi){ const idx=subtree(pi).flatMap(k=>songsInPocket[k]); const {c,r}=frameOf(idx); const d=Math.max(90,r*1.7+60);
+function pocketCam(pi){ const idx=subtree(pi).flatMap(k=>songsInPocket[k]); const {c,r}=frameOf(idx); let ya=1e9,yb=-1e9; idx.forEach(i=>{ ya=Math.min(ya,S.p[i][1]); yb=Math.max(yb,S.p[i][1]); });
+  const d=Math.max(90,r*1.7+60,(yb-ya)*.95);
   const dir=new THREE.Vector3().subVectors(camera.position,controls.target).setY(0); if(dir.lengthSq()<1) dir.set(0,0,1); dir.normalize();
-  return {tgt:c, cam:c.clone().add(dir.multiplyScalar(d)).add(new THREE.Vector3(0,d*.28,0))}; }
+  const cam=c.clone().add(dir.multiplyScalar(d)).add(new THREE.Vector3(0,d*.28,0)); cam.y=Math.min(cam.y,-15); return {tgt:c, cam}; }
 function up(){ if(st.level==='pocket'){ const par=P[st.pocket].p; if(par>=0) goPocket(par); else goSea(st.sea); } else if(st.level==='sea') oceanView(); }
 
 /* voyage between seas, passing crossover songs */
@@ -760,7 +887,8 @@ function hideTip(){ tipSong=-1; tipWorld=null; uniforms.uHov.value=-1; uniforms.
 function placeTip(){ if(tipSong<0) return; v3.set(...S.p[tipSong]).project(camera); if(v3.z>1){ tip.hidden=true; return; }
   const x=(v3.x*.5+.5)*innerWidth, y=(-v3.y*.5+.5)*innerHeight; const box=tip.querySelector('.box');
   const bw=box.offsetWidth||200, bh=box.offsetHeight||60; const right = x+40+bw < innerWidth-90; const up = y-36-bh > 60;
-  const bx = right ? x+34 : x-34-bw, by = up ? y-30-bh : y+30;
+  let bx = right ? x+34 : x-34-bw, by = up ? y-30-bh : y+30;
+  bx=Math.max(12,Math.min(innerWidth-bw-12,bx)); by=Math.max(64,Math.min(innerHeight-bh-12,by));   /* narrow screens: keep the card on screen */
   box.style.transform=`translate(${bx}px,${by}px)`;
   const dpx=camera.position.distanceTo(new THREE.Vector3(...S.p[tipSong])); const spx=Math.min(50,6.5*1.45*(uniforms.uMotion.value>.5?1:1.4)*640/Math.max(1,dpx));
   const gy = up ? y-spx*.42 : y+spx*.42;
@@ -773,7 +901,7 @@ renderer.domElement.addEventListener('pointermove',e=>{ if(e.pointerType!=='mous
   if(st.level==='ocean'){ renderer.domElement.style.cursor = seaAt(e.clientX,e.clientY)>=0?'pointer':'grab'; return; }
   const h=hitAt(e.clientX,e.clientY); const i=h?h.i:-1; renderer.domElement.style.cursor = i>=0?'pointer':'grab';
   if(i!==hoverCand){ hoverCand=i; hoverT=performance.now(); if(i<0) hideTip(); } });
-renderer.domElement.addEventListener('pointerleave',()=>{ hoverCand=-1; hideTip(); });
+renderer.domElement.addEventListener('pointerleave',e=>{ if(e.pointerType!=='mouse') return; hoverCand=-1; hideTip(); });   /* touch fires this after every tap */
 renderer.domElement.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,t:performance.now(),type:e.pointerType}; if(flight&&flight.path){ flight.start-=flight.dur; } });
 renderer.domElement.addEventListener('pointerup',e=>{ if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); const dt=performance.now()-down.t; const type=down.type; down=null;
   if(moved>7||dt>500) return;
@@ -810,7 +938,9 @@ let tt=null; function toast(t){ const h=$('hint'); h.textContent=t; h.style.opac
 $('up').onclick=up;
 const PRESETS=[6.2,12.5,18.1,23.5]; let presetIdx=-1;
 $('clock').onclick=()=>{ presetIdx=(presetIdx+1)%(PRESETS.length+1); if(presetIdx===PRESETS.length){ presetIdx=-1; todPreset=null; todOffset=0; } else { todPreset=PRESETS[presetIdx]; } };
-setInterval(()=>{ $('clock').textContent=todLabel(); },500);
+setInterval(()=>{ $('clock').textContent=todLabel(); $('wx').textContent=wxLabel(); },500);
+function cycleWx(){ wxPreset = wxPreset+1>=WX_PRESETS.length ? -1 : wxPreset+1; toast(wxPreset<0?'Weather drifts on its own again':'Weather · '+WX_PRESETS[wxPreset][1]); }
+$('wx').onclick=cycleWx;
 /* WASD / arrow keys: swim relative to where you're looking; Q/E or PageDown/PageUp to sink/rise */
 const keys=new Set(); const KEYMAP={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyE:'u',PageUp:'u',KeyQ:'d',PageDown:'d'};
 function typing(){ const a=document.activeElement; return a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable); }
@@ -859,6 +989,7 @@ addEventListener('keydown',e=>{
   else if(k==='m'||k==='M'){ $('motion').click(); }
   else if(k===','||k==='.'){ if(todPreset!=null){ todOffset=todPreset-nowHours(); todPreset=null; presetIdx=-1; } todOffset+= k===','?-1:1; }
   else if(k==='0'){ todOffset=0; todPreset=null; presetIdx=-1; }
+  else if(k===';'){ cycleWx(); }
   else if(k==='Enter'){ const i = tipSong>=0 ? tipSong : hoverCand; if(i>=0){ e.preventDefault(); songCard(i); } }
   else if(k===' '){ e.preventDefault(); if(sheet.classList.contains('open')) sheet.className='hud peek'; else if(sheet.classList.contains('peek')) sheet.className='hud open'; }
 }, true);
@@ -878,18 +1009,20 @@ rHit.addEventListener('pointerdown',e=>{ if(camera.position.y>0) return; rDrag=t
 rHit.addEventListener('pointermove',e=>{ if(rDrag) setDepth(depthAt(e.clientY)); });
 const endDrag=()=>{ rDrag=false; ruler.classList.remove('drag'); };
 rHit.addEventListener('pointerup',endDrag); rHit.addEventListener('pointercancel',endDrag);
-const fogSurfN=new THREE.Color('#0b3550'), fogSurfD=new THREE.Color('#1a6f98'), fogSurf=new THREE.Color(), fogMid=new THREE.Color('#062642'), fogDeep=new THREE.Color('#01060d'), fc=new THREE.Color();
+const fogSurfN=new THREE.Color('#0b3550'), fogSurfD=new THREE.Color('#1a6f98'), fogSurf=new THREE.Color(), fogMid=new THREE.Color('#062642'), fogDeep=new THREE.Color('#020d18'), fc=new THREE.Color();
 function frame(now){
   uniforms.uTime.value=now/1000; stepFlight(now); controls.update(); if(!flight) clampCam();
-  updateSky(); fogSurf.copy(fogSurfN).lerp(fogSurfD,DAY);
+  { const dtw=Math.min(.1,(now-(frame.lw||now))/1000); frame.lw=now; WX+=(wxTarget()-WX)*Math.min(1,dtw*.6); }
+  cloudU.uT.value=uniforms.uTime.value*uMotionNow()+300; floorMat.uniforms.uT.value=uniforms.uTime.value*uMotionNow();
+  updateSky(); fogSurf.copy(fogSurfN).lerp(fogSurfD,LIGHT);
   const y=camera.position.y;
-  if(y>0){ fc.copy(skyFog); fog.density=0.00012; } else { const dm=-y; if(dm<200) fc.copy(fogSurf).lerp(fogMid,dm/200); else fc.copy(fogMid).lerp(fogDeep,Math.min(1,(dm-200)/350)); fog.density= st.level==='pocket'?0.0012:0.0008; }
+  if(y>0){ fc.copy(skyFog); fog.density=0.00006+0.00003*WX; } else { const dm=-y; if(dm<200) fc.copy(fogSurf).lerp(fogMid,dm/200); else fc.copy(fogMid).lerp(fogDeep,Math.min(1,(dm-200)/350)); fog.density= st.level==='pocket'?0.0010:0.00062; }
   fog.color.copy(fc); renderer.setClearColor(fc);
   hazes.forEach((h,i)=>{ const d=camera.position.distanceTo(h.position); h.material.opacity = (i===st.sea?0.02:0.05) + 0.16*Math.min(1,Math.max(0,(d-500)/1400)); });
-  const above=y>0; const cp0=camera.position; contours.forEach(l=>{ l.visible=above; }); grat.visible=above; surf.visible=above; sky.visible=above; stars.visible=above; moon.visible=above;
-  waves.position.set(Math.round(cp0.x/50)*50,0,Math.round(cp0.z/50)*50); waveMat.uniforms.uC.value.set(waves.position.x,waves.position.z); waveMat.uniforms.uBelow.value=above?0:1; floorMat.uniforms.uAbove.value=above?1:0;
+  const above=y>0; const cp0=camera.position; contours.forEach(l=>{ l.visible=above; }); grat.visible=above; surf.visible=above; sky.visible=above; stars.visible=above; moon.visible=above; clouds.visible=above;
+  waves.position.set(Math.round(cp0.x/WAVE_STEP)*WAVE_STEP,0,Math.round(cp0.z/WAVE_STEP)*WAVE_STEP); waveMat.uniforms.uC.value.set(waves.position.x,waves.position.z); waveMat.uniforms.uBelow.value=above?0:1; floorMat.uniforms.uAbove.value=above?1:0;
   const dt=Math.min(.05,(now-(frame.last||now))/1000); frame.last=now; stepSnow(dt); stepKeys(dt);
-  const cp=camera.position; const sunk=Math.max(0,-cp.y); const shaftOp = above?0:Math.max(0,1-sunk/650)*Math.max(DAY*(.4+.6*Math.max(0,SUN.y*2)), (1-DAY)*MOONLIT*.35);
+  const cp=camera.position; const sunk=Math.max(0,-cp.y); const shaftOp = above?0:Math.max(0,1-sunk/650)*Math.max(LIGHT*(.4+.6*Math.min(1,Math.max(0,EL*2))), (1-DAY)*MOONLIT*.35*(1-.7*WX));
   shafts.children.forEach(pl=>{ const u=pl.userData; pl.position.set(cp.x+u.ox, -u.h/2+2, cp.z+u.oz); pl.rotation.y=Math.atan2(cp.x-pl.position.x, cp.z-pl.position.z);
     pl.material.opacity = shaftOp*u.base*(0.75+0.25*Math.sin(now/1000*.35*(reduce?0:1)+u.ph)); });
   thermo.forEach(pl=>{ pl.position.x=cp.x; pl.position.z=cp.z; const d=Math.abs(cp.y-pl.position.y); pl.material.opacity = above?0:(.035+.09*Math.max(0,1-d/260)); });
@@ -901,7 +1034,7 @@ function frame(now){
 camera.position.set(0,2600,3600); controls.target.set(0,-150,0);
 oceanView(); requestAnimationFrame(frame);
 const ld=$('loading'); ld.style.opacity=0; setTimeout(()=>ld.remove(),700);
-window.__ocean={setTod:h=>{todPreset=h;},scene,floorAt,BND,camera,SEAS,st,goSea,goPocket,focusSong,showPlaylist,oceanView,screenOf:i=>{ const v=new THREE.Vector3(...S.p[i]).project(camera); return [(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight]; }, songsIn:pk=>songsInPocket[pk]};
+window.__ocean={controls,hitAt,setTod:h=>{todPreset=h;},setWx:i=>{wxPreset=i; if(i>=0) WX=WX_PRESETS[i][0];},scene,floorAt,BND,camera,SEAS,st,goSea,goPocket,focusSong,showPlaylist,oceanView,screenOf:i=>{ const v=new THREE.Vector3(...S.p[i]).project(camera); return [(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight]; }, songsIn:pk=>songsInPocket[pk]};
 })();
 </script>
 
