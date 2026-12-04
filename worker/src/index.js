@@ -126,29 +126,33 @@ async function handleApi(req, env, url, ch) {
   return fail('Not found.', 404, ch);
 }
 
-/* ---------- admin: a private page listing every ocean, with hide / show / delete ---------- */
+/* ---------- admin: a private page listing every ocean, with hide / show / delete ----------
+   Sign in with the ADMIN_TOKEN secret through a form (posted, so no special characters get mangled in a URL). */
+const ADMIN_CSS = `body{font:14px system-ui,sans-serif;margin:0;padding:16px;background:#071725;color:#e4f3ff}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #1d3a52;text-align:left;vertical-align:top}small{color:#adc8da}a{color:#7fd8ff}tr.h{opacity:.55}button,input{font:inherit;padding:6px 10px;border-radius:6px;border:1px solid #3b6585;background:#0b2234;color:inherit}button{cursor:pointer}form.login{max-width:360px;margin:12vh auto;display:flex;flex-direction:column;gap:10px}.err{color:#ffb4a8}`;
+const adminPage = body => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sinatra’s Ocean admin</title><style>${ADMIN_CSS}</style>${body}`,
+  { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' } });
+function sameSecret(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+const loginForm = msg => adminPage(`<form class="login" method="post" action="/admin"><h1>Sinatra’s Ocean admin</h1>${msg ? `<p class="err">${esc(msg)}</p>` : ''}<label for="t">Admin password</label><input id="t" name="token" type="password" autocomplete="current-password" required autofocus><button>Sign in</button></form>`);
+
 async function handleAdmin(req, env, url) {
-  const token = url.searchParams.get('token') || '';
-  if (!env.ADMIN_TOKEN || token.length < 16 || token !== env.ADMIN_TOKEN) return new Response('Not found', { status: 404 });
-  if (req.method === 'POST') {
-    const fd = await req.formData(); const id = String(fd.get('id') || ''), act = String(fd.get('act') || '');
-    if (/^[a-z0-9]{4,16}$/.test(id)) {
-      if (act === 'hide') await env.DB.prepare('UPDATE oceans SET hidden=1 WHERE id=?').bind(id).run();
-      if (act === 'show') await env.DB.prepare('UPDATE oceans SET hidden=0, reports=0 WHERE id=?').bind(id).run();
-      if (act === 'delete') { await env.BUCKET.delete([`o/${id}.json.gz`, `t/${id}`]); await env.DB.prepare('DELETE FROM oceans WHERE id=?').bind(id).run(); }
-    }
-    return Response.redirect(url.origin + '/admin?token=' + encodeURIComponent(token), 303);
+  if (!env.ADMIN_TOKEN) return new Response('Not found', { status: 404 });
+  if (req.method !== 'POST') return loginForm('');
+  const fd = await req.formData(); const token = String(fd.get('token') || '');
+  if (!sameSecret(token, env.ADMIN_TOKEN)) return loginForm('That password didn’t match.');
+  const id = String(fd.get('id') || ''), act = String(fd.get('act') || '');
+  if (/^[a-z0-9]{4,16}$/.test(id)) {
+    if (act === 'hide') await env.DB.prepare('UPDATE oceans SET hidden=1 WHERE id=?').bind(id).run();
+    if (act === 'show') await env.DB.prepare('UPDATE oceans SET hidden=0, reports=0 WHERE id=?').bind(id).run();
+    if (act === 'delete') { await env.BUCKET.delete([`o/${id}.json.gz`, `t/${id}`]); await env.DB.prepare('DELETE FROM oceans WHERE id=?').bind(id).run(); }
   }
   const r = await env.DB.prepare('SELECT id,title,name,listed,hidden,reports,songs,created,updated FROM oceans ORDER BY reports DESC, updated DESC LIMIT 500').all();
-  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  const site = (env.SITE_URL || '').replace(/\/$/, ''); const tk = esc(token);
   const rows = r.results.map(o => `<tr class="${o.hidden ? 'h' : ''}"><td><a href="${esc(site)}/#o-${esc(o.id)}" target="_blank" rel="noopener">${esc(o.title)}</a><br><small>${esc(o.name || '—')} · ${o.songs} songs · ${new Date(o.updated).toISOString().slice(0, 10)}</small></td>
     <td>${o.listed ? 'gallery' : 'link only'}</td><td>${o.reports || ''}</td><td>${o.hidden ? 'hidden' : 'live'}</td>
-    <td><form method="post"><input type="hidden" name="id" value="${esc(o.id)}">${o.hidden ? '<button name="act" value="show">Show</button>' : '<button name="act" value="hide">Hide</button>'} <button name="act" value="delete" onclick="return this.dataset.ok||(this.dataset.ok=1,this.textContent='Really delete?',false)">Delete</button></form></td></tr>`).join('');
-  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sinatra’s Ocean admin</title>
-<style>body{font:14px system-ui,sans-serif;margin:0;padding:16px;background:#071725;color:#e4f3ff}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #1d3a52;text-align:left;vertical-align:top}small{color:#adc8da}a{color:#7fd8ff}tr.h{opacity:.55}button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #3b6585;background:#0b2234;color:inherit;cursor:pointer}</style>
-<h1>Sinatra’s Ocean admin</h1><p>${r.results.length} oceans. Reported ones first. Oceans reported ${REPORTS_TO_HIDE} times hide themselves until you show them again.</p>
-<div style="overflow-x:auto"><table><tr><th>Ocean</th><th>Visibility</th><th>Reports</th><th>Status</th><th></th></tr>${rows}</table></div>`;
-  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+    <td><form method="post" action="/admin"><input type="hidden" name="token" value="${tk}"><input type="hidden" name="id" value="${esc(o.id)}">${o.hidden ? '<button name="act" value="show">Show</button>' : '<button name="act" value="hide">Hide</button>'} <button name="act" value="delete" onclick="return this.dataset.ok||(this.dataset.ok=1,this.textContent='Really delete?',false)">Delete</button></form></td></tr>`).join('');
+  return adminPage(`<h1>Sinatra’s Ocean admin</h1><p>${r.results.length} oceans. Reported ones first. Oceans reported ${REPORTS_TO_HIDE} times hide themselves until you show them again.</p>
+<form method="post" action="/admin"><input type="hidden" name="token" value="${tk}"><button>Refresh</button></form>
+<div style="overflow-x:auto"><table><tr><th>Ocean</th><th>Visibility</th><th>Reports</th><th>Status</th><th></th></tr>${rows}</table></div>`);
 }
 
 export default {
